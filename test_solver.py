@@ -57,7 +57,11 @@ class SolverTest(unittest.TestCase):
         r = plan(TEAM, POSTS, COLD, {"allow_gap": 1}, absent={"C": 8})
         check_shape(self, r, TEAM, POSTS)
         self.assertEqual([p["kind"] for p in r["problems"]], ["unmanned"])
-        self.assertTrue(all(s["unmanned"] == [4] for s in r["slots"][8:]))
+        # Permission is conditional. Keep the optional post staffed when possible.
+        gaps = [s["unmanned"] for s in r["slots"][8:]]
+        self.assertTrue(all(g in ([], [4]) for g in gaps))
+        self.assertIn([], gaps)
+        self.assertIn([4], gaps)
 
     def test_repair_changes_no_more_than_rebuilding(self):
         rng = random.Random(2)

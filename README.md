@@ -1,52 +1,43 @@
 # WarmShift
 
-A winter night rota for security guards. It keeps posts covered, gets each guard indoors
-within a limit the supervisor sets, repairs the rota when someone leaves, and says plainly
-when the team is too small.
+A bilingual planning desk for a security supervisor on a winter night. Plan coverage from 20:00 to 06:00 IST in half-hour steps, share an individual schedule, and record relief arrivals on the supervisor's device.
 
-Team status and what is left to do: see `TEAM_NOTES.md`.
+## Run locally
 
-## Run it (Python 3.10 or newer, nothing to install)
+Python 3.10 or newer is enough. Run these commands from the project folder.
 
-    python local.py          # http://localhost:8765
-    python local.py 8766     # if 8765 is busy
-    python -m unittest -q    # tests
+    python -m unittest -v
+    python local.py
 
-## Files
+Open http://127.0.0.1:8765 in a browser. An optional port works too, for example `python local.py 8766`. The application needs its Python handler. Opening the HTML file alone will not work.
 
-| File | What it is |
-|---|---|
-| `solver.py` | Builds and repairs the rota |
-| `lambda_function.py` | Serves the page and the plan from one AWS Lambda |
-| `index.html` | The whole frontend, no build step |
-| `local.py` | Runs the Lambda handler on your computer |
-| `build.py` | Makes `warmshift.zip` for upload to Lambda |
-| `test_solver.py` | Tests |
+## Try a shift
+
+1. Start with the simulated night, six guards and five posts. Switch to हिन्दी in the header at any time after applying edits.
+2. Select **Setup**, remove the sixth guard and apply. Each guard now visits all five posts over the night at the default two-hour interval. Everyone is still on duty. The break warning stays visible. Only plan simultaneous swaps if the site can arrange a covering handover.
+3. Mark any critical post **Required**. The planner fills these first in list order. With fewer guards than required posts it flags the uncovered posts for escalation. Move a post up to raise its priority within its group.
+4. Restore a sixth guard. Select midnight, choose a departing guard and mark them away. Compare the coverage and break alerts. Choose **Allow optional gaps** only if the site permits temporary closure. Review individual half-hours in the issues list.
+5. At a handover, confirm only after the incoming person physically arrives. A confirmation locks the schedule through that half-hour. A departure locks earlier times. A second repair starts from the last accepted plan. Moving the time selector alone is a preview.
+6. Open **Guard view**, select a name and check the current selection and next duty. **Review in WhatsApp** opens a draft for the selected guard through wa.me. Choose the recipient and review before sending. Copy and print are alternatives. Resend updates manually.
+7. Count the completed shift once for fairness. **Start a new plan** discards this schedule and handover log, retains roster and policies, and returns to simulation. Use separate demo names on a shared computer.
+
+## Weather and site policy
+
+- Simulations include a low temperature, an optional feels-like adjustment and rain. The adjustment is a scenario input.
+- **Use forecast** requests the chosen city's hourly data from [Open-Meteo](https://open-meteo.com/en/docs). Temperatures and 10 m wind are sampled hourly. Feels-like includes wind chill, humidity and solar radiation. Rain plus showers use the total ending at the next hour. The same conditions apply to both half-hours. A failed request leaves the existing plan in place.
+- The lower of air and feels-like temperature triggers cold rules below the configured threshold. Wet conditions also trigger them when enabled. The defaults are demonstration values. Use site-approved limits and make actual warm relief available.
+- Every assignment, including sheltered duty, contributes to continuous work. Only a genuine indoor break resets the timer for an active guard. The system assumes a warm room is available. It cannot verify actual rest, travel time, physical presence, post qualifications or safety.
 
 ## How it works
 
-The night (8 pm to 6 am) is split into half hours. Before each one, the solver works out
-each guard's deadline to come indoors, counting the colder half hours still ahead.
+`solver.py` staggers available relief, prioritizing the longest continuous duties. If everyone is needed, the supervisor can enable timed swaps between posts of different exposure. A bounded search compares repairs by half-hours over the limit, uncovered posts and changed duties. It also considers a regular rotation from the same locked history. This is a heuristic, with no optimality guarantee.
 
-When someone leaves, a beam search tries different ways to carry on from that point and
-keeps the one with the fewest missed rests, then the fewest changed duties. It is also
-compared with rebuilding from scratch, and the better of the two is used.
+Each assigned half-hour counts 1–3 exposure points, doubled under cold rules. Higher prior loads receive lighter planned rows where possible. The weekly preview assumes identical weather, full attendance and an empty starting history.
 
-Guards are interchangeable, so the lightest row of the night goes to whoever has done the
-most cold duty before.
+`index.html` contains the responsive desk and guard view. Plans, names, confirmations and fairness history are stored in this browser on this origin. Use one supervisor tab. There are no accounts, cross-device synchronization or automatic notifications. The guard view is a display filter, not access control. The handler receives the roster and duties on each planning request. The weather service receives city coordinates. WhatsApp receives the selected schedule when its link is opened.
 
-## Deploy on AWS Lambda
+## Package for Lambda
 
-1. `python build.py` writes `warmshift.zip`.
-2. In the Lambda console create a function with a Python runtime.
-3. Upload the zip. The handler is `lambda_function.handler`.
-4. Configuration, Function URL, create with auth type NONE. This makes the page public.
-5. Open the URL in a private window and check the page and a repair both work.
+Run `python build.py`. Upload the resulting ignored `warmshift.zip` to a Python Lambda using `lambda_function.handler` and a Function URL compatible with HTTP API v2 events. GET serves the interface and POST plans a shift. Use sample names for an unauthenticated demo. Protect access and set invocation limits before using real data. Deployment is separate from building the package.
 
-## Limits
-
-- Rest limits are the supervisor's policy, not medical advice.
-- The repair is a search over likely choices. It does not prove the fewest possible changes.
-- Fairness history is kept in the browser only. There is no database.
-- A rest is one or more half hours.
-- No guards have been consulted yet.
+`test_solver.py` covers baseline scheduling and fairness. `test_operations.py` exercises the Lambda handler, including two departures, late-shift optional coverage, rain, wind-adjusted conditions, and insufficient staffing.

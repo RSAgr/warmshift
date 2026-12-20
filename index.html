@@ -1,383 +1,1120 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WarmShift: winter night rota</title>
-<link rel="icon" href="data:,">
-<style>
-  :root { --paper:#f3efe6; --ink:#1c1a17; --soft:#655f55; --rule:#cfc7b6; --alert:#a2360f;
-          --c3:#3f3a34; --c2:#a39a89; --c1:#ddd5c3; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.5 "Segoe UI", system-ui, sans-serif; }
-  header { display:flex; flex-wrap:wrap; gap:6px 24px; align-items:baseline; padding:16px 24px 12px; border-bottom:1px solid var(--ink); }
-  h1, h2, h3 { font-family:Georgia, serif; font-weight:600; margin:0; }
-  h1 { font-size:30px; } h2 { font-size:20px; } h3 { font-size:16px; margin-bottom:6px; }
-  p { margin:6px 0; } .soft { color:var(--soft); font-size:13px; }
-  .layout { display:grid; grid-template-columns:320px minmax(0,1fr); }
-  aside { border-right:1px solid var(--rule); padding:16px 20px 32px; }
-  aside section { padding-bottom:16px; margin-bottom:16px; border-bottom:1px solid var(--rule); }
-  main { padding:16px 24px 40px; min-width:0; }
-  textarea, input, select, button { font:inherit; color:inherit; background:transparent; border:1px solid var(--ink); border-radius:2px; padding:5px 8px; }
-  textarea { width:100%; height:146px; resize:vertical; }
-  input[type=number] { width:74px; }
-  input[type=range] { width:100%; border:0; padding:0; accent-color:var(--ink); }
-  input[type=checkbox] { accent-color:var(--ink); }
-  label { display:block; margin:6px 0; }
-  button { cursor:pointer; } button.main { background:var(--ink); color:var(--paper); }
-  button.small { padding:2px 7px; font-size:13px; }
-  .post { display:grid; grid-template-columns:minmax(0,1fr) 104px auto auto; gap:4px; margin-bottom:4px; }
-  .post input, .post select { min-width:0; padding:3px 6px; font-size:13px; }
-  .try { border-bottom:1px solid var(--rule); padding-bottom:10px; margin-bottom:12px; }
-  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0; }
-  .figures { display:flex; flex-wrap:wrap; gap:8px 40px; padding:8px 0 10px; border-bottom:1px solid var(--rule); }
-  .figures b { display:block; font:600 24px Georgia, serif; }
-  .figures span { color:var(--soft); font-size:13px; }
-  .alert { color:var(--alert); font-weight:600; }
-  .scroll { overflow-x:auto; }
-  table { border-collapse:collapse; width:100%; font-size:12.5px; }
-  #rota { table-layout:fixed; min-width:820px; }
-  #rota th, #rota td { border:1px solid var(--paper); padding:3px 2px; text-align:center; height:36px; overflow:hidden; line-height:1.2; }
-  #rota thead th { border-bottom:1px solid var(--ink); font-weight:600; }
-  #rota th.name { text-align:left; width:92px; font-weight:600; }
-  td.e3 { background:var(--c3); color:var(--paper); } td.e2 { background:var(--c2); } td.e1 { background:var(--c1); }
-  #rota td.rest { border:1px dashed var(--soft); color:var(--soft); }
-  #rota td.away { color:var(--soft); border-bottom:1px solid var(--rule); }
-  #rota td.over { border:2px solid var(--alert); }
-  td.new { font-weight:700; text-decoration:underline; text-underline-offset:3px; }
-  .key { display:flex; flex-wrap:wrap; gap:4px 18px; margin:8px 0; font-size:13px; color:var(--soft); }
-  .key i { display:inline-block; width:12px; height:12px; margin-right:6px; vertical-align:-1px; }
-  #fair td, #fair th, #week td, #week th { border-bottom:1px solid var(--rule); padding:4px 8px; text-align:left; }
-  #week td, #week th { text-align:right; } #week th:first-child { text-align:left; }
-  .bar { height:10px; background:var(--ink); }
-  h2 { margin-top:26px; } header + .layout main > h2:first-of-type { margin-top:8px; }
-  @media (max-width:860px) { .layout { grid-template-columns:minmax(0,1fr); } aside { border-right:0; order:2; } }
-  @media print {
-    aside, .try, .row, .noprint, header p { display:none; }
-    .layout { display:block; } body { font-size:12px; }
-    * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  }
-</style>
-</head>
-<body>
-<header>
-  <h1>WarmShift</h1>
-  <p>A winter night rota that keeps posts covered and gets every guard indoors in time.</p>
-</header>
-
-<div class="layout">
-<aside>
-  <section>
-    <h3>Temperature tonight</h3>
-    <label>Coldest point: <b id="lowOut">8</b> &deg;C
-      <input id="low" type="range" min="0" max="18" value="8"></label>
-    <div class="row">
-      <select id="city" aria-label="City">
-        <option value="23.41,85.44">Ranchi</option><option value="28.61,77.21">Delhi</option>
-        <option value="26.85,80.95">Lucknow</option><option value="31.10,77.17">Shimla</option>
-      </select>
-      <button id="fetch">Use forecast</button>
-    </div>
-    <p id="source" class="soft" aria-live="polite">Simulated night.</p>
-  </section>
-
-  <section>
-    <h3>Guards</h3>
-    <p class="soft">One name per line.</p>
-    <textarea id="guards">Guard 1
-Guard 2
-Guard 3
-Guard 4
-Guard 5
-Guard 6</textarea>
-  </section>
-
-  <section>
-    <h3>Posts</h3>
-    <p class="soft">Most important first.</p>
-    <div id="posts"></div>
-    <button id="addPost" class="small">Add a post</button>
-  </section>
-
-  <section>
-    <h3>Rest rules</h3>
-    <p class="soft">The supervisor's policy, not medical advice.</p>
-    <label>Cold means below <input id="coldBelow" type="number" value="10"> &deg;C</label>
-    <label>Longest outside when cold<br><input id="coldLimit" type="number" value="150" step="30" min="30"> minutes</label>
-    <label>Longest outside otherwise<br><input id="mildLimit" type="number" value="240" step="30" min="30"> minutes</label>
-    <label><input id="gap" type="checkbox"> If short of guards, leave the last post empty so others can rest</label>
-  </section>
-  <button class="main" id="make">Update the rota</button>
-</aside>
-
-<main>
-  <p class="try"><b>Try this:</b> make a guard leave at midnight below, then tick "leave the last post empty" and compare.</p>
-
-  <div class="figures" id="figures"></div>
-  <div id="message" aria-live="polite"></div>
-
-  <div class="row">
-    <span>Someone has to leave:</span>
-    <select id="who" aria-label="Guard"></select>
-    <span>from</span>
-    <select id="when" aria-label="Time"></select>
-    <button id="leave" class="main">Repair the rota</button>
-    <button id="undo">Everyone present</button>
-    <button id="print">Print</button>
-  </div>
-
-  <div class="scroll"><table id="rota"></table></div>
-  <div class="key">
-    <span><i style="background:var(--c3)"></i>Coldest post</span>
-    <span><i style="background:var(--c2)"></i>Cold post</span>
-    <span><i style="background:var(--c1)"></i>Sheltered post</span>
-    <span><i style="border:1px dashed var(--soft)"></i>Resting indoors</span>
-    <span><b><u>Underlined</u></b>: changed by the repair</span>
-  </div>
-
-  <div class="noprint">
-    <h2>Fairness</h2>
-    <p class="soft">Cold duty counts each half hour outside, more for colder posts, doubled on cold slots. History stays in this browser.</p>
-    <div class="row">
-      <button id="save">Count tonight</button>
-      <button id="forget">Clear history</button>
-      <button id="weekButton">Show a week</button>
-    </div>
-    <div class="scroll"><table id="fair"></table></div>
-    <p id="weekNote"></p>
-    <div class="scroll"><table id="week"></table></div>
-  </div>
-</main>
-</div>
-
-<script>
-const $ = id => document.getElementById(id);
-const START = 20 * 60, SLOTS = 20;                     // 8 pm to 6 am
-const clock = i => { const m = (START + i * 30) % 1440; return String(m / 60 | 0).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
-const hours = n => (n >> 1) + " h" + (n % 2 ? " 30" : "");
-const el = (tag, text = "", cls = "") => { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; };
-const EXPOSURE = [[3, "Coldest"], [2, "Cold"], [1, "Sheltered"]];
-const DEFAULT_POSTS = [["Main gate", 3], ["Back gate", 3], ["Parking", 2], ["Block walk", 2], ["Lobby", 1]];
-
-let temps = [], absent = {}, last = null, request = 0;
-
-const readHistory = () => { try { return JSON.parse(localStorage.getItem("warmshift") || "{}"); } catch { return {}; } };
-
-function addPost(name = "", exposure = 2) {
-  const row = el("div", "", "post"), input = el("input"), select = el("select");
-  input.value = name; input.placeholder = "Post name"; input.setAttribute("aria-label", "Post name");
-  select.setAttribute("aria-label", "How cold");
-  EXPOSURE.forEach(([v, t]) => select.append(new Option(t, v)));
-  select.value = exposure;
-  const up = el("button", "Up", "small"), remove = el("button", "Remove", "small");
-  up.onclick = () => { if (row.previousElementSibling) { row.previousElementSibling.before(row); make(); } };
-  remove.onclick = () => { row.remove(); make(); };
-  input.onchange = select.onchange = () => make();
-  row.append(input, select, up, remove);
-  $("posts").append(row);
-}
-
-function simulate() {
-  const low = +$("low").value;
-  $("lowOut").textContent = low;
-  // Falls from dusk to about 5 am.
-  temps = Array.from({length: SLOTS}, (_, i) => Math.round((low + 6 * Math.max(0, 1 - i / 18)) * 10) / 10);
-  $("source").textContent = "Simulated night.";
-}
-
-async function forecast() {
-  const [lat, lon] = $("city").value.split(",");
-  $("source").textContent = "Fetching the forecast.";
-  try {
-    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m&timezone=Asia%2FKolkata&forecast_days=2`);
-    const h = (await r.json()).hourly;
-    const first = h.time.findIndex(t => t.endsWith("T20:00"));
-    const next = Array.from({length: SLOTS}, (_, i) => h.temperature_2m[first + (i >> 1)]);
-    if (next.some(t => typeof t !== "number")) throw new Error();
-    temps = next;
-    const low = Math.min(...temps);
-    $("lowOut").textContent = low;
-    $("source").textContent = `Open-Meteo forecast, low ${low} \u00b0C.` +
-      (low >= +$("coldBelow").value ? " It stays above your cold line." : "");
-  } catch {
-    simulate();
-    $("source").textContent = "Forecast unavailable. Using the simulated night.";
-  }
-  make();
-}
-
-function input() {
-  const guards = $("guards").value.split("\n").map(s => s.trim()).filter(Boolean);
-  const posts = [...$("posts").children].map(row => ({
-    name: row.querySelector("input").value.trim(), exposure: +row.querySelector("select").value,
-  })).filter(p => p.name);
-  return {
-    guards, posts, temps,
-    rules: {cold_below: +$("coldBelow").value,
-            cold_limit: Math.floor($("coldLimit").value / 30),
-            mild_limit: Math.floor($("mildLimit").value / 30),
-            allow_gap: $("gap").checked ? 1 : 0},
-    absent: Object.fromEntries(Object.entries(absent).filter(([g]) => guards.includes(g))),
-    start_load: readHistory(),
-  };
-}
-
-async function solve(data) {
-  const r = await fetch(location.pathname, {method: "POST", body: JSON.stringify(data)});
-  const out = await r.json();
-  if (!r.ok) throw new Error(out.error);
-  return out;
-}
-
-async function make() {
-  const data = input(), mine = ++request;
-  $("week").replaceChildren(); $("weekNote").textContent = "";
-  try {
-    const out = await solve(data);
-    if (mine !== request) return;               // a newer request is on its way
-    last = out;
-    draw(data, out);
-  } catch (e) {
-    if (mine !== request) return;
-    last = null;
-    $("message").replaceChildren(el("p", e.message || "Could not make the rota.", "alert"));
-    $("figures").replaceChildren(); $("rota").replaceChildren(); $("fair").replaceChildren();
-  }
-}
-
-function figure(value, label) {
-  const d = el("div"); d.append(el("b", value), el("span", label)); return d;
-}
-
-function draw(data, out) {
-  const away = Object.keys(data.absent);
-  const needed = out.slots.length * data.posts.length;
-  const empty = out.slots.reduce((n, s) => n + s.unmanned.length, 0);
-  let longest = 0;
-  data.guards.forEach(g => {
-    let run = 0;
-    out.slots.forEach(s => { run = typeof s.duty[g] === "number" ? run + 1 : 0; longest = Math.max(longest, run); });
-  });
-  const figures = [figure(Math.floor(100 * (needed - empty) / needed) + "%", "of post time covered"),
-                   figure(hours(longest), "longest stretch outside")];
-  if (away.length) figures.push(figure(out.changed, "half-hour duties changed"),
-                                figure(out.changed_if_rebuilt, "if rebuilt from scratch"));
-  $("figures").replaceChildren(...figures);
-
-  const notes = out.problems.map(p => {
-    const span = `from ${clock(p.from)} to ${clock(p.to + 1)}`;
-    return el("p", p.kind === "unmanned"
-      ? `Left empty ${span}: ${p.posts.join(", ")}.`
-      : `${p.guards.join(", ")} stay outside longer than your limit ${span}. ${p.extra} more guard${p.extra > 1 ? "s" : ""} would fix it.`, "alert");
-  });
-  if (!notes.length) notes.push(el("p", "Every post is covered and everyone gets indoors within your limit."));
-  if (away.length) notes.push(el("p", `Away: ${away.map(g => `${g} from ${clock(data.absent[g])}`).join(", ")}. Duties before that are untouched.`));
-  $("message").replaceChildren(...notes);
-
-  drawRota(data, out);
-  drawFairness(data.guards, out.load);
-  fillChoices(data);
-}
-
-function drawRota(data, out) {
-  const head = el("tr"), thead = el("thead"), body = el("tbody");
-  head.append(el("th", "Guard", "name"));
-  for (let i = 0; i < SLOTS; i += 2) {
-    const th = el("th", clock(i)); th.colSpan = 2;
-    th.append(el("br"), el("span", Math.round(out.slots[i].temp) + "\u00b0", "soft"));
-    head.append(th);
-  }
-  thead.append(head);
-
-  data.guards.forEach(g => {
-    const tr = el("tr");
-    tr.append(el("th", g, "name"));
-    let cell = null, key = null, start = 0;
-    out.slots.forEach((s, i) => {
-      const d = s.duty[g];
-      const changed = out.before && d !== "absent" && out.before[i].duty[g] !== d;
-      const over = s.over.includes(g);
-      const now = [d, changed, over].join();
-      if (now === key) cell.colSpan++;
-      else {
-        key = now; start = i;
-        cell = d === null ? el("td", "rest", "rest") : d === "absent" ? el("td", "away", "away")
-             : el("td", data.posts[d].name, "e" + data.posts[d].exposure);
-        if (over) cell.classList.add("over");
-        if (changed) cell.classList.add("new");
-        tr.append(cell);
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>WarmShift · Night desk</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root {
+        --ink: #122e35;
+        --muted: #49656a;
+        --teal: #00695f;
+        --line: #d7e2df;
+        --bg: #f1f5f3;
+        --orange: #a14012;
       }
-      cell.title = `${g}, ${clock(start)} to ${clock(i + 1)}: ${cell.textContent}`;
-    });
-    body.append(tr);
-  });
-  const cols = el("colgroup");
-  const name = el("col"); name.style.width = "92px"; cols.append(name);
-  for (let i = 0; i < SLOTS; i++) cols.append(el("col"));
-  $("rota").replaceChildren(cols, thead, body);
-}
-
-function drawFairness(guards, load) {
-  const top = Math.max(1, ...guards.map(g => load[g]));
-  $("fair").replaceChildren(...guards.map(g => {
-    const tr = el("tr"), cell = el("td"), bar = el("div", "", "bar");
-    bar.style.width = (100 * load[g] / top) + "%";
-    cell.style.width = "75%"; cell.append(bar);
-    tr.append(el("th", g), el("td", load[g]), cell);
-    return tr;
-  }));
-}
-
-async function showWeek() {
-  const data = {...input(), absent: {}, start_load: {}};
-  const gap = load => { const v = data.guards.map(g => load[g]); return Math.max(...v) - Math.min(...v); };
-  try {
-    const nights = [];
-    let load = {};
-    for (let n = 0; n < 7; n++) {
-      load = (await solve({...data, start_load: load})).load;
-      nights.push(load);
-    }
-    const head = el("tr");
-    head.append(el("th", "Running total"), ...nights.map((_, n) => el("th", "Night " + (n + 1))));
-    $("week").replaceChildren(head, ...data.guards.map(g => {
-      const tr = el("tr");
-      tr.append(el("th", g), ...nights.map(l => el("td", l[g])));
-      return tr;
-    }));
-    $("weekNote").textContent = `Same team, same weather, seven nights. Gap between the most and least cold duty: ${gap(nights[6])} with history carried over, ${7 * gap(nights[0])} if every night repeated the first.`;
-  } catch (e) {
-    $("weekNote").textContent = e.message || "Could not work out the week.";
-  }
-}
-
-function fillChoices(data) {
-  const keep = [$("who").value, $("when").value];
-  $("who").replaceChildren(...data.guards.map(g => new Option(g, g)));
-  if (!$("when").options.length)
-    $("when").append(...Array.from({length: SLOTS}, (_, i) => new Option(clock(i), i)));
-  $("who").value = data.guards.includes(keep[0]) ? keep[0] : data.guards[0];
-  $("when").value = keep[1] || 8;
-}
-
-DEFAULT_POSTS.forEach(p => addPost(...p));
-$("addPost").onclick = () => { addPost(); $("posts").lastElementChild.querySelector("input").focus(); };
-["guards", "coldBelow", "coldLimit", "mildLimit", "gap"].forEach(id => $(id).onchange = () => make());
-$("low").oninput = () => { simulate(); make(); };
-$("fetch").onclick = forecast;
-$("make").onclick = make;
-$("leave").onclick = () => { absent[$("who").value] = +$("when").value; make(); };
-$("undo").onclick = () => { absent = {}; make(); };
-$("print").onclick = () => print();
-$("save").onclick = () => {
-  if (!last) return;
-  localStorage.setItem("warmshift", JSON.stringify(last.load));
-  absent = {}; make();
-};
-$("forget").onclick = () => { localStorage.removeItem("warmshift"); absent = {}; make(); };
-$("weekButton").onclick = showWeek;
-
-simulate(); make();
-</script>
-</body>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.5 "Segoe UI",
+          system-ui,
+          sans-serif;
+      }
+      header {
+        background: var(--ink);
+        color: white;
+      }
+      nav,
+      main {
+        max-width: 1420px;
+        margin: auto;
+        padding: 18px 4%;
+      }
+      nav,
+      .row,
+      .between {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .between,
+      nav {
+        justify-content: space-between;
+      }
+      nav strong {
+        font-size: 23px;
+        letter-spacing: -0.7px;
+      }
+      nav span {
+        color: #a4d8cb;
+      }
+      nav button {
+        background: transparent;
+        color: white;
+        border-color: #608087;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(23px, 3vw, 32px);
+        letter-spacing: -0.7px;
+      }
+      h2 {
+        font-size: 19px;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      small,
+      .muted,
+      summary {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      button,
+      select,
+      input,
+      textarea {
+        font: inherit;
+        border: 1px solid #a9bebb;
+        border-radius: 8px;
+        background: white;
+        color: var(--ink);
+        padding: 8px 11px;
+        max-width: 100%;
+        min-width: 0;
+      }
+      button,
+      summary,
+      select {
+        cursor: pointer;
+      }
+      button {
+        font-weight: 600;
+        font-size: 14px;
+      }
+      button:hover {
+        border-color: #168779;
+        box-shadow: 0 0 0 2px #77caba55;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      .primary {
+        color: white;
+        background: var(--teal);
+        border-color: transparent;
+      }
+      input[type="checkbox"] {
+        accent-color: var(--teal);
+        width: 17px;
+        height: 17px;
+        vertical-align: middle;
+      }
+      label {
+        display: block;
+        font-size: 14px;
+      }
+      .stack {
+        display: grid;
+        gap: 14px;
+        min-width: 0;
+        align-content: start;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 325px;
+        gap: 18px;
+        align-items: start;
+        margin-top: 16px;
+      }
+      section,
+      aside {
+        background: white;
+        border: 1px solid var(--line);
+        padding: 18px;
+        border-radius: 15px;
+        min-width: 0;
+      }
+      .metrics,
+      .split {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .split {
+        grid-template-columns: 1fr 1fr;
+      }
+      .metrics div,
+      .tile {
+        background: #e6f3ef;
+        border-radius: 10px;
+        padding: 12px;
+      }
+      .metrics b,
+      .tile b {
+        display: block;
+        font-size: clamp(18px, 2vw, 24px);
+        font-weight: 650;
+        overflow-wrap: anywhere;
+      }
+      .metrics .bad,
+      .bad,
+      .notice {
+        background: #fff1de;
+        color: #893710;
+      }
+      .notice,
+      .good {
+        border-left: 4px solid #cb5e27;
+        border-radius: 6px;
+        padding: 10px 13px;
+        font-size: 14px;
+      }
+      .good {
+        background: #e6f3ef;
+        color: #075c53;
+        border-color: #007768;
+      }
+      .scroll {
+        overflow: auto;
+      }
+      table {
+        border-collapse: separate;
+        border-spacing: 2px;
+        width: 100%;
+        font-size: 13px;
+        text-align: left;
+      }
+      td,
+      th {
+        padding: 7px;
+        vertical-align: middle;
+        overflow-wrap: anywhere;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      #grid {
+        min-width: 1060px;
+        table-layout: fixed;
+        text-align: center;
+        font-size: 12px;
+      }
+      #grid th:first-child {
+        position: sticky;
+        left: 0;
+        background: white;
+        width: 95px;
+        text-align: left;
+      }
+      #grid td {
+        border-radius: 5px;
+        padding: 6px 2px;
+      }
+      #grid th button {
+        font-size: 12px;
+        padding: 3px;
+        border: 0;
+        color: inherit;
+      }
+      #grid th.active button {
+        color: white;
+        background: var(--teal);
+      }
+      .e3 {
+        background: #234454;
+        color: white;
+      }
+      .e2 {
+        background: #9ec3cf;
+      }
+      .e1 {
+        background: #dbe9e8;
+      }
+      .rest {
+        background: #dff3dc;
+        color: #20572e;
+      }
+      .away {
+        color: #626f72;
+        background: #eee;
+      }
+      .over {
+        outline: 2px solid #db611c;
+        outline-offset: -2px;
+      }
+      .changed {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .key span {
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+      }
+      aside form,
+      fieldset {
+        display: grid;
+        gap: 12px;
+        min-width: 0;
+      }
+      fieldset {
+        border: 0;
+        padding: 0;
+        margin: 0;
+      }
+      fieldset > label input:not([type="checkbox"]),
+      .split label input,
+      textarea {
+        width: 100%;
+      }
+      .post,
+      .handover {
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .post {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 6px;
+      }
+      .post button {
+        padding: 5px 9px;
+      }
+      .post input,
+      .post select {
+        font-size: 14px;
+        padding: 6px;
+      }
+      .post label {
+        align-self: center;
+      }
+      hr {
+        border: 0;
+        border-top: 1px solid var(--line);
+        width: 100%;
+        margin: 2px 0;
+      }
+      #status:empty {
+        display: none;
+      }
+      #status {
+        margin: 10px 0;
+      }
+      summary {
+        font-weight: 600;
+      }
+      .bar {
+        background: #c8e3db;
+        height: 8px;
+        border-radius: 10px;
+      }
+      .bar div {
+        background: var(--teal);
+        height: 100%;
+        border-radius: 10px;
+      }
+      .timeline td {
+        border-bottom: 1px solid var(--line);
+      }
+      .timeline tr.active {
+        background: #e6f3ef;
+      }
+      a {
+        color: var(--teal);
+      }
+      .break {
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 960px) {
+        .layout {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        main,
+        nav {
+          padding: 14px;
+        }
+        .metrics div {
+          padding: 9px;
+        }
+        section,
+        aside {
+          padding: 13px;
+        }
+        .row {
+          gap: 7px;
+        }
+        .metrics small {
+          font-size: 12px;
+        }
+      }
+      @media print {
+        nav button,
+        aside,
+        button,
+        form,
+        .noprint,
+        #status {
+          display: none !important;
+        }
+        .layout {
+          display: block;
+        }
+        main,
+        section,
+        nav {
+          padding: 5px;
+        }
+        body {
+          background: white;
+        }
+        .scroll {
+          overflow: visible;
+        }
+        #grid {
+          min-width: 0;
+          font-size: 10px;
+        }
+        #grid th button {
+          display: inline !important;
+          font-size: 9px;
+          padding: 0;
+        }
+        * {
+          print-color-adjust: exact;
+          -webkit-print-color-adjust: exact;
+        }
+        section {
+          break-inside: avoid;
+        }
+        @page {
+          size: landscape;
+          margin: 8mm;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <strong><span>◒</span> WarmShift</strong>
+        <div class="row"><button id="lang"></button><button id="print"></button></div>
+      </nav>
+    </header>
+    <main>
+      <div id="status" role="status"></div>
+      <div id="app"></div>
+    </main>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const get = (key, fallback) => {
+        try {
+          return JSON.parse(localStorage.getItem(key)) ?? fallback;
+        } catch {
+          return fallback;
+        }
+      };
+      const save = (key, value) => {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch {
+          storageFailed = true;
+        }
+      };
+      const esc = (s) =>
+        String(s).replace(
+          /[&<>"']/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+        );
+      const N = 20,
+        clock = (i) => new Date((20 * 60 + i * 30) * 60000).toISOString().slice(11, 16);
+      const shiftDate = () => new Date(Date.now() + (5.5 - 6) * 3600000).toISOString().slice(0, 10);
+      const cities = [
+        ["Ranchi", "राँची", 23.41, 85.44],
+        ["Delhi", "दिल्ली", 28.61, 77.21],
+        ["Lucknow", "लखनऊ", 26.85, 80.95],
+        ["Shimla", "शिमला", 31.1, 77.17],
+      ];
+      let hi = get("ws-hi", false),
+        storageFailed = false,
+        busy = false;
+      const tr = (en, hindi) => (hi ? hindi : en);
+      const names = {
+        "Main gate": "मुख्य गेट",
+        "Back gate": "पिछला गेट",
+        Parking: "पार्किंग",
+        "Block walk": "ब्लॉक गश्त",
+        Lobby: "लॉबी",
+      };
+      const label = (name) =>
+        hi ? (Object.hasOwn(names, name) ? names[name] : name.replace(/^Guard (\d+)$/, "गार्ड $1")) : name;
+      const opt = (v, s, selected) =>
+        `<option value="${esc(v)}" ${v === selected ? "selected" : ""}>${esc(s)}</option>`;
+      const times = (selected) => Array.from({ length: N }, (_, i) => opt(i, clock(i), selected)).join("");
+      const check = (v) => (v ? "checked" : "");
+      const guardOpts = (guards, g) => guards.map((x) => opt(x, label(x), g)).join("");
+      const exposure = (e) =>
+        [null, tr("Sheltered", "आड़ वाली जगह"), tr("Cold", "ठंडी"), tr("Exposed", "खुली जगह")][e];
+      const duration = (n) => n * 30 + " " + tr("min", "मिनट");
+      const key = "warmshift.desk.v2";
+      function defaults() {
+        const guards = Array.from({ length: 6 }, (_, i) => "Guard " + (i + 1));
+        const posts = Object.keys(names).map((name, i) => ({
+          name,
+          exposure: [3, 3, 2, 2, 1][i],
+          mandatory: i !== 4,
+        }));
+        return {
+          guards,
+          posts,
+          rules: { cold_below: 10, cold_limit: 5, mild_limit: 8, allow_gap: 0, rotation: 4, wet_cold: 1 },
+          date: shiftDate(),
+          city: 0,
+          low: 8,
+          offset: 0,
+          rain: 0,
+          forecast: false,
+          absent: {},
+          start_load: get("warmshift", {}),
+        };
+      }
+      function simulate(d) {
+        d.forecast = false;
+        d.temps = Array.from({ length: N }, (_, i) => +(d.low + 6 * Math.max(0, 1 - i / 18)).toFixed(1));
+        d.weather = d.temps.map((temp) => ({ feels: +(temp - d.offset).toFixed(1), wind: 0, rain: d.rain }));
+      }
+      async function forecast(d) {
+        const [, , lat, lon] = cities[d.city];
+        const url = new URL("https://api.open-meteo.com/v1/forecast");
+        url.search = new URLSearchParams({
+          latitude: lat,
+          longitude: lon,
+          timezone: "Asia/Kolkata",
+          past_days: 1,
+          forecast_days: 7,
+          hourly: "temperature_2m,apparent_temperature,wind_speed_10m,rain,showers",
+        });
+        const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
+        if (!res.ok) throw Error();
+        const h = (await res.json()).hourly,
+          first = h.time.indexOf(d.date + "T20:00");
+        if (first < 0) throw Error();
+        const temps = [],
+          weather = [];
+        for (let i = 0; i < N; i++) {
+          const t = first + Math.floor(i / 2);
+          // Rain and showers are totals for the preceding hour.
+          const values = [
+            h.temperature_2m[t],
+            h.apparent_temperature[t],
+            h.wind_speed_10m[t],
+            h.rain[t + 1],
+            h.showers[t + 1],
+          ];
+          if (!values.every(Number.isFinite)) throw Error();
+          const [temp, feels, wind, rain, showers] = values;
+          temps.push(temp);
+          weather.push({ feels, wind, rain: +(rain + showers).toFixed(2) });
+        }
+        Object.assign(d, { temps, weather, forecast: true });
+      }
+      let state = get(key, null),
+        selected = state?.selected ?? 8,
+        guard = state?.guard ?? "Guard 1",
+        personal = false;
+      function status(msg = "", bad = true) {
+        $("status").textContent = msg;
+        $("status").className = bad ? "notice" : "good";
+      }
+      function persist() {
+        save(key, { ...state, selected, guard });
+        if (storageFailed)
+          status(tr("Storage unavailable. Keep this tab open.", "डेटा सहेजा नहीं गया। टैब खुला रखें।"));
+      }
+      async function solve(d, previous = null, locked = 0) {
+        const start_load = Object.fromEntries(
+          Object.entries(d.start_load).filter(([g]) => d.guards.includes(g)),
+        );
+        const res = await fetch(location.pathname, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            guards: d.guards,
+            posts: d.posts,
+            temps: d.temps,
+            weather: d.weather,
+            rules: d.rules,
+            absent: d.absent,
+            start_load,
+            locked,
+            previous: previous?.map((s) => ({ duty: s.duty })),
+          }),
+        });
+        if (!res.ok) throw Error();
+        return res.json();
+      }
+      async function task(fn) {
+        if (busy) return;
+        busy = true;
+        $("app").inert = true;
+        status(tr("Updating…", "अपडेट हो रहा है…"), false);
+        try {
+          await fn();
+        } catch (e) {
+          status(
+            e.userMessage ||
+              tr(
+                "Could not update. Check the inputs and connection. The previous schedule is unchanged.",
+                "अपडेट नहीं हुआ। जानकारी और कनेक्शन जाँचें। पुरानी सूची सुरक्षित है।",
+              ),
+          );
+        } finally {
+          busy = false;
+          $("app").inert = false;
+        }
+      }
+      function fail(message) {
+        throw Object.assign(Error(), { userMessage: message });
+      }
+      async function update(d, repair = false) {
+        const locked = repair ? selected : 0;
+        const out = await solve(d, repair ? state.out.slots : null, locked);
+        state = { d, out, locked, active: repair, confirmed: repair ? state.confirmed : {}, counted: false };
+        if (!d.guards.includes(guard)) guard = d.guards[0];
+        status();
+        persist();
+        render();
+      }
+      function dutyName(p) {
+        return p === null
+          ? tr("Indoor break", "अंदर विश्राम")
+          : p === "absent"
+            ? tr("Away", "अनुपस्थित")
+            : label(state.d.posts[p].name);
+      }
+      function postRow(p) {
+        return `<div class="post">
+ <input aria-label="${tr("Post", "चौकी")}" maxlength="64" required value="${esc(p.name)}">
+ <div><button type="button" data-up aria-label="${tr("Move up", "ऊपर करें")}">↑</button>
+ <button type="button" data-del aria-label="${tr("Remove", "हटाएँ")}">×</button></div>
+ <select aria-label="${tr("Exposure", "ठंड का स्तर")}">${[3, 2, 1].map((e) => opt(e, exposure(e), p.exposure)).join("")}</select>
+ <label><input type="checkbox" ${check(p.mandatory)}> ${tr("Required", "अनिवार्य")}</label></div>`;
+      }
+      function settings(d) {
+        const r = d.rules;
+        return `<aside id="settings" class="stack">
+ <div class="between"><h2>${tr("Shift setup", "शिफ्ट सेटिंग")}</h2>${state.active ? "🔒" : ""}</div>
+ ${state.active ? `<p class="muted">${tr("Setup locked during live repairs. Start a new plan to edit.", "शिफ्ट के दौरान सेटिंग लॉक हैं। बदलाव के लिए नई योजना बनाएँ।")}</p>` : ""}
+ <form id="setup"><fieldset ${state.active ? "disabled" : ""}>
+ <label>${tr("Shift starts at 20:00 IST", "शिफ्ट रात 8 बजे से")}<input id="date" type="date" required value="${esc(d.date)}"></label>
+ <h3>${tr("Weather", "मौसम")}</h3>
+ <div class="row"><select aria-label="${tr("City", "शहर")}" id="city">${cities.map((c, i) => opt(i, c[+hi], d.city)).join("")}</select>
+ <button name="mode" value="forecast">${tr("Use forecast", "पूर्वानुमान लगाएँ")}</button></div>
+ <div class="split">
+ <label>${tr("Simulated low °C", "अनुमानित न्यूनतम °C")}<input type="number" id="low" min="-40" max="45" required step="0.1" value="${d.low}"></label>
+ <label>${tr("Feels colder by °C", "ठंड का अंतर °C")}<input type="number" id="offset" required min="0" max="30" step="0.1" value="${d.offset}"></label>
+ </div>
+ <label><input type="checkbox" id="rain" ${check(d.rain)}> ${tr("Simulate rain (1 mm/h)", "बारिश का उदाहरण (1 मिमी/घंटा)")}</label>
+ <button name="mode" value="sim">${tr("Use simulation", "उदाहरण लगाएँ")}</button>
+ <hr><h3>${tr("Guards", "गार्ड")}</h3>
+ <label>${tr("One name per line", "हर पंक्ति में एक नाम")}<textarea required rows="5" id="guards">${esc(d.guards.join("\n"))}</textarea></label>
+ <h3>${tr("Posts", "चौकियाँ")}</h3><small>${tr("Required posts come first. Rank each group from highest priority down.", "अनिवार्य चौकियाँ पहले। हर समूह में ज़रूरी चौकी ऊपर रखें।")}</small>
+ <div id="posts">${d.posts.map(postRow).join("")}</div>
+ <button type="button" id="add">+ ${tr("Add post", "चौकी जोड़ें")}</button>
+ <h3>${tr("Site policy", "स्थल के नियम")}</h3>
+ <label>${tr("Cold below °C", "इससे कम पर ठंड °C")}<input id="below" type="number" min="-60" max="60" step="0.1" required value="${r.cold_below}"></label>
+ <label><input id="wet" type="checkbox" ${check(r.wet_cold)}> ${tr("Apply cold limit in rain", "बारिश में ठंड की सीमा लगाएँ")}</label>
+ <div class="split"><label>${tr("Cold max (min)", "ठंड में मिनट")}<input id="cold" type="number" required min="30" max="600" step="30" value="${r.cold_limit * 30}"></label>
+ <label>${tr("Usual max (min)", "सामान्य मिनट")}<input id="mild" type="number" required min="30" max="600" step="30" value="${r.mild_limit * 30}"></label></div>
+ <label>${tr("Swap when no relief is available", "अतिरिक्त गार्ड न होने पर अदला-बदली")}<select id="rotation">${[0, 1, 2, 3, 4, 6, 8].map((v) => opt(v, v ? duration(v) : tr("Off", "बंद"), r.rotation)).join("")}</select></label>
+ <label><input id="gap" type="checkbox" ${check(r.allow_gap)}> ${tr("Allow optional vacancies for breaks", "विश्राम के लिए वैकल्पिक चौकी खाली छोड़ सकते हैं")}</label>
+ <small>${tr("Use approved limits. Sheltered duty still counts as work. These are planning settings, not medical guidance.", "स्वीकृत सीमाएँ लगाएँ। आड़ में ड्यूटी भी काम है। ये योजना के नियम हैं, चिकित्सा सलाह नहीं।")}</small>
+ <button class="primary" name="mode" value="apply">${tr("Apply setup", "सेटिंग लागू करें")}</button></fieldset></form>
+ <button id="new">${tr("Start a new plan", "नई योजना शुरू करें")}</button>
+ </aside>`;
+      }
+      function readSetup() {
+        const num = (id) => Number($(id).value);
+        const guards = $("guards")
+          .value.split("\n")
+          .map((x) => x.trim())
+          .filter(Boolean);
+        const posts = [...$("posts").children].map((row) => ({
+          name: row.querySelector("input").value.trim(),
+          exposure: +row.querySelector("select").value,
+          mandatory: row.querySelector("input[type=checkbox]").checked,
+        }));
+        for (const list of [guards, posts.map((p) => p.name)]) {
+          if (
+            !list.length ||
+            list.some((x) => !x || x.length > 64) ||
+            new Set(list.map((x) => x.toLowerCase())).size !== list.length
+          )
+            fail(tr("Use unique non-empty names up to 64 characters.", "अलग-अलग नाम भरें, अधिकतम 64 अक्षर।"));
+        }
+        if (guards.length > 30 || posts.length > 20 || num("cold") > num("mild"))
+          fail(
+            tr(
+              "Maximum 30 guards and 20 posts. Cold limit cannot exceed usual limit.",
+              "अधिकतम 30 गार्ड और 20 चौकियाँ। ठंड की सीमा सामान्य से अधिक नहीं हो सकती।",
+            ),
+          );
+        return {
+          ...state.d,
+          guards,
+          posts,
+          city: num("city"),
+          date: $("date").value,
+          low: num("low"),
+          offset: num("offset"),
+          rain: +$("rain").checked,
+          rules: {
+            cold_below: num("below"),
+            cold_limit: num("cold") / 30,
+            mild_limit: num("mild") / 30,
+            allow_gap: +$("gap").checked,
+            rotation: num("rotation"),
+            wet_cold: +$("wet").checked,
+          },
+        };
+      }
+      function segments(g) {
+        const parts = [];
+        state.out.slots.forEach((s, i) => {
+          const d = s.duty[g],
+            last = parts.at(-1);
+          if (last && last.d === d) last.end++;
+          else parts.push({ d, start: i, end: i + 1 });
+        });
+        return parts;
+      }
+      const range = (p) => clock(p.start) + "–" + clock(p.end);
+      function summary() {
+        const { out, d } = state,
+          slots = out.slots;
+        const total = slots.length * d.posts.length;
+        const empty = slots.reduce((a, s) => a + s.unmanned.length, 0);
+        const over = slots.filter((s) => s.over.length);
+        const missing = slots.filter((s) => s.unmanned.some((p) => d.posts[p].mandatory));
+        const spans = d.guards.map((g) => slots.filter((s) => s.duty[g] === null).length);
+        let longest = 0;
+        for (const g of d.guards) {
+          let run = 0;
+          for (const s of slots) {
+            run = Number.isInteger(s.duty[g]) ? run + 1 : 0;
+            longest = Math.max(longest, run);
+          }
+        }
+        const issue = slots
+          .map((s, i) => {
+            const gaps = s.unmanned.map(
+              (p) => (d.posts[p].mandatory ? "⚠ " : "") + esc(label(d.posts[p].name)),
+            );
+            return gaps.length || s.over.length
+              ? `<tr><th>${clock(i)}</th><td>${gaps.join(", ") || "—"}</td><td>${s.over.map((g) => esc(label(g))).join(", ") || "—"}</td></tr>`
+              : "";
+          })
+          .join("");
+        const metric = (v, text, warn) =>
+          `<div class="${warn ? "bad" : ""}"><b>${v}</b><small>${text}</small></div>`;
+        return `<section class="stack">
+ <div class="metrics">
+ ${metric(((100 * (total - empty)) / total).toFixed(1).replace(/\.0$/, "") + "%", tr("Planned coverage", "तय कवरेज"), empty)}
+ ${metric(duration(longest), tr("Longest duty without break", "बिना विश्राम सबसे लंबी ड्यूटी"), over.length)}
+ ${metric(Math.min(...spans) * 30 + "–" + duration(Math.max(...spans)), tr("Break time per guard", "प्रति गार्ड विश्राम"))}
+ </div>
+ ${missing.length ? `<div class="notice"><b>${tr("Required post uncovered. Arrange relief immediately.", "अनिवार्य चौकी खाली है। तुरंत गार्ड की व्यवस्था करें।")}</b></div>` : ""}
+ ${over.length ? `<div class="notice">${tr("Break limit exceeded from", "विश्राम सीमा पहली बार पार हुई")} <b>${clock(slots.indexOf(over[0]))}</b>. ${tr("Arrange relief. A swap is still duty.", "अतिरिक्त गार्ड बुलाएँ। अदला-बदली विश्राम नहीं है।")}</div>` : ""}
+ ${
+   issue
+     ? `<details ${missing.length ? "open" : ""}><summary>${tr("Review gaps and missed breaks", "खाली चौकियाँ और छूटे विश्राम")} · ${tr("first issue", "पहली समस्या")} ${clock(slots.findIndex((s) => s.over.length || s.unmanned.length))}</summary>
+ <table><tr><th>${tr("Time", "समय")}</th><th>${tr("Vacant (⚠ required)", "खाली (⚠ अनिवार्य)")}</th><th>${tr("Over limit", "सीमा पार")}</th></tr>${issue}</table></details>`
+     : `<p class="good">${tr("All posts scheduled within your break limits.", "सभी चौकियाँ तय हैं और विश्राम सीमाएँ पूरी हैं।")}</p>`
+ }
+ ${out.before ? `<small>${out.changed} ${tr("half-hour assignments changed", "आधे घंटे की ड्यूटी बदलीं")} · ${out.changed_if_rebuilt} ${tr("if rebuilt", "दोबारा बनाने पर")}</small>` : ""}
+ </section>`;
+      }
+      function weatherView() {
+        const { d, out } = state,
+          s = out.slots[selected];
+        return `<details><summary>${d.forecast ? cities[d.city][+hi] + " · Open-Meteo" : tr("Simulation", "उदाहरण")} · ${s.temp}°C · ${tr("Feels like", "महसूस")} ${s.feels}°C · ${s.rain} mm/h · ${tr("Limit", "सीमा")} ${duration(s.limit)}</summary>
+ <small>${tr("The lower of air and feels-like temperature sets the limit. Forecast feels-like includes wind chill. Rain can trigger cold rules.", "हवा और महसूस होने वाले तापमान में जो कम है उससे सीमा तय होती है। पूर्वानुमान में हवा की ठंडक शामिल है। बारिश में ठंड के नियम लग सकते हैं।")} <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></small>
+ <div class="scroll"><table><tr><th>IST</th><th>°C</th><th>${tr("Feels °C", "महसूस °C")}</th><th>${tr("Wind km/h", "हवा किमी/घं")}</th><th>${tr("Rain mm/h", "बारिश मिमी/घं")}</th><th>${tr("Limit", "सीमा")}</th></tr>
+ ${out.slots.map((x, i) => `<tr class="${x.cold ? "bad" : ""}"><th>${clock(i)}</th><td>${x.temp}</td><td>${x.feels}</td><td>${d.forecast ? x.wind : "—"}</td><td>${x.rain}</td><td>${duration(x.limit)}</td></tr>`).join("")}</table></div></details>`;
+      }
+      function grid() {
+        const { out, d } = state;
+        return `<section class="stack"><h2>${tr("Team schedule", "टीम की ड्यूटी")}</h2>
+ <div class="scroll"><table id="grid"><thead><tr><th>${tr("Guard", "गार्ड")}</th>${out.slots.map((s, i) => `<th class="${i === selected ? "active" : ""}"><button data-time="${i}">${clock(i)}</button></th>`).join("")}</tr></thead><tbody>
+ ${d.guards
+   .map((g) => {
+     let cells = "";
+     for (let i = 0; i < N;) {
+       const props = (j) => {
+         const s = out.slots[j],
+           p = s.duty[g];
+         return [p, s.over.includes(g), !!out.before && p !== "absent" && p !== out.before[j].duty[g]];
+       };
+       const [p, late, changed] = props(i);
+       let j = i + 1;
+       while (j < N && props(j).join() === props(i).join()) j++;
+       const cls = p === null ? "rest" : p === "absent" ? "away" : "e" + d.posts[p].exposure;
+       cells += `<td colspan="${j - i}" class="${cls} ${late ? "over" : ""} ${changed ? "changed" : ""}" title="${clock(i)}–${clock(j)} · ${esc(dutyName(p))}">${esc(dutyName(p))}</td>`;
+       i = j;
+     }
+     return `<tr><th>${esc(label(g))}</th>${cells}</tr>`;
+   })
+   .join("")}</tbody></table></div>
+ <div class="row key">${[3, 2, 1].map((x) => `<span class="e${x}">${exposure(x)}</span>`).join("")}<span class="rest">${dutyName(null)}</span><span class="over">${tr("Over limit", "सीमा पार")}</span><span class="changed">${tr("Changed", "बदलाव")}</span></div>
+ </section>`;
+      }
+      function exchanges(t) {
+        const { d, out } = state;
+        const at = (i, p) => d.guards.find((g) => out.slots[i].duty[g] === p);
+        return d.posts
+          .map((post, p) => {
+            const from = t ? at(t - 1, p) : null,
+              to = at(t, p);
+            return { post, p, from, to, key: t + "-" + p };
+          })
+          .filter((x) => x.from !== x.to && (x.from || x.to));
+      }
+      const hold = () =>
+        tr(
+          "Stay at your post until your replacement arrives or a supervisor takes over. Coordinate swaps with the supervisor.",
+          "अगला गार्ड या सुपरवाइज़र आने तक चौकी पर रहें। अदला-बदली सुपरवाइज़र से तय करें।",
+        );
+      function handovers() {
+        const list = exchanges(selected);
+        const n = list.filter((x) => !state.confirmed[x.key]).length;
+        const earlier = Array.from({ length: selected }, (_, i) => i).filter((i) =>
+          exchanges(i).some((x) => x.to && !state.confirmed[x.key]),
+        );
+        return `<section class="stack"><div class="between"><h2>${tr("Handovers", "कार्यभार हस्तांतरण")} · ${clock(selected)}</h2><b>${n} ${tr("pending", "बाकी")}</b></div>
+ <small>${hold()} ${tr("Confirm physical arrival on this device. No cross-device sync.", "इसी डिवाइस पर पहुँचने की पुष्टि करें। दूसरे डिवाइस से सिंक नहीं होता।")}</small>
+ ${earlier.length ? `<details><summary>${tr("Earlier times with unrecorded arrivals", "पहले के समय जिनमें आगमन दर्ज नहीं है")} · ${earlier.length}</summary><div class="row">${earlier.map((i) => `<button data-time="${i}">${clock(i)}</button>`).join("")}</div></details>` : ""}
+ <div>${
+   list
+     .map((x) => {
+       const confirmed = state.confirmed[x.key];
+       return `<div class="between handover break"><div><b>${esc(label(x.post.name))}</b><br>${x.from ? esc(label(x.from)) : "—"} → ${x.to ? esc(label(x.to)) : tr("Unstaffed", "खाली")}</div>
+ ${!x.to ? `<span class="notice">${tr("Escalate to supervisor", "सुपरवाइज़र को बताएँ")}</span>` : confirmed ? `<small>✓ ${tr("Arrival recorded", "आगमन दर्ज")} ${new Date(confirmed).toLocaleTimeString(hi ? "hi-IN" : "en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} IST</small>` : `<button data-confirm="${x.p}">${tr("Confirm arrival", "आगमन की पुष्टि")}</button>`}</div>`;
+     })
+     .join("") || tr("No scheduled changes.", "कोई बदलाव नहीं।")
+ }</div></section>`;
+      }
+      function personalView() {
+        const parts = segments(guard),
+          idx = parts.findIndex((p) => p.start <= selected && p.end > selected);
+        const pending = Array.from({ length: selected + 1 }, (_, i) => selected - i)
+          .flatMap((i) => exchanges(i).map((x) => ({ ...x, time: clock(i) })))
+          .find((x) => x.from === guard && !state.confirmed[x.key]);
+        const card = (title, p) =>
+          `<div class="tile"><small>${title}</small><b>${p ? esc(dutyName(p.d)) : "—"}</b>${p ? range(p) : tr("Shift ends", "शिफ्ट समाप्त")}</div>`;
+        return `<section class="stack"><div class="between"><h2>${tr("My assignments", "मेरी ड्यूटी")}</h2>
+ <select id="guard" aria-label="${tr("Guard", "गार्ड")}">${guardOpts(state.d.guards, guard)}</select></div>
+ ${pending ? `<p class="notice">${tr("Relief unconfirmed at", "बदली की पुष्टि बाकी है")} ${esc(label(pending.post.name))} · ${pending.time}. ${hold()}</p>` : ""}
+ ${state.out.slots.some((s) => s.over.includes(guard)) ? `<p class="notice">${tr("Break limit exceeded. Contact supervisor.", "विश्राम सीमा पार हुई। सुपरवाइज़र से संपर्क करें।")} ${state.out.slots.flatMap((s, i) => (s.over.includes(guard) ? [clock(i)] : [])).join(", ")}</p>` : ""}
+ <div class="split">${card(tr("Planned at", "तय समय") + " " + clock(selected), parts[idx])}${card(tr("Next", "अगली"), parts[idx + 1])}</div>
+ <table class="timeline">${parts.map((p, i) => `<tr class="${idx === i ? "active" : ""}"><th>${range(p)}</th><td>${esc(dutyName(p.d))}</td></tr>`).join("")}</table>
+ <small>${hold()}</small>
+ <div class="row"><button class="primary" id="whatsapp">${tr("Review in WhatsApp", "WhatsApp में देखें")} ↗</button><button id="copy">${tr("Copy schedule", "सूची कॉपी करें")}</button></div>
+ <small>${tr("Only this guard’s planned duties will be included. Choose a recipient and send in WhatsApp.", "केवल इस गार्ड की तय ड्यूटी शामिल होगी। WhatsApp में प्राप्तकर्ता चुनकर भेजें।")}</small></section>`;
+      }
+      function message() {
+        const { d, out } = state;
+        const lines = [
+          "WarmShift · " + d.date + " · 20:00–06:00 IST",
+          label(guard),
+          ...segments(guard).map((p) => range(p) + "  " + dutyName(p.d)),
+        ];
+        if (out.slots.some((s) => s.over.includes(guard) || s.unmanned.length))
+          lines.push(
+            tr("Coverage or break alert. Check with supervisor.", "कवरेज या विश्राम की चेतावनी। सुपरवाइज़र से पूछें।"),
+          );
+        return [...lines, hold()].join("\n");
+      }
+      function repairs() {
+        const { d, locked } = state,
+          away = Object.entries(d.absent);
+        const available = d.guards.filter((g) => !Object.hasOwn(d.absent, g));
+        return `<div class="row"><select aria-label="${tr("Departing guard", "जाने वाला गार्ड")}" id="who">${guardOpts(available, available[0])}</select>
+ <button id="leave" class="primary" ${selected < locked || !available.length ? "disabled" : ""}>${tr("Mark away from", "अनुपस्थित करें")} ${clock(selected)}</button>
+ <button id="allow" ${selected < locked ? "disabled" : ""}>${d.rules.allow_gap ? tr("Restore optional cover", "वैकल्पिक कवरेज लौटाएँ") : tr("Allow optional gaps", "वैकल्पिक चौकी छोड़ें")}</button></div>
+ <small>${away.map(([g, t]) => esc(label(g)) + " · " + clock(t)).join(", ")} ${state.active ? tr("Locked before", "इससे पहले लॉक") + " " + clock(locked) + "." : tr("Repairs freeze earlier assignments.", "बदलाव से पहले की ड्यूटी लॉक होती है।")}</small>`;
+      }
+      function fairness() {
+        const { d, out } = state,
+          max = Math.max(1, ...Object.values(out.load));
+        return `<section class="stack noprint"><h2>${tr("Cold duty balance", "ठंड में ड्यूटी का संतुलन")}</h2><small>${tr("Cumulative points per half hour by exposure (1–3), doubled in cold conditions. History stays in this browser.", "हर आधे घंटे ठंड के स्तर से 1–3 अंक, ठंड की सीमा पर दोगुने। इतिहास इसी ब्राउज़र में रहता है।")}</small>
+ <table>${d.guards.map((g) => `<tr><th>${esc(label(g))}</th><td>${out.load[g]}</td><td style="width:52%"><div class="bar"><div style="width:${(100 * out.load[g]) / max}%"></div></div></td></tr>`).join("")}</table>
+ <div class="row"><button id="save" ${state.counted ? "disabled" : ""}>${state.counted ? tr("Counted", "गिना गया") : tr("Count this shift", "शिफ्ट गिनें")}</button><button id="week">${tr("Preview week", "सप्ताह देखें")}</button><button id="forget">${tr("Clear history", "इतिहास मिटाएँ")}</button></div>
+ <div id="weekly" class="scroll"></div></section>`;
+      }
+      let dirty = false;
+      function discardDraft() {
+        return !dirty || confirm(tr("Discard unapplied setup edits?", "सेटिंग में किए बदलाव छोड़ें?"));
+      }
+      function render() {
+        const { d } = state;
+        document.documentElement.lang = hi ? "hi" : "en";
+        $("lang").textContent = tr("हिन्दी", "English");
+        $("print").textContent = tr("Print", "प्रिंट");
+        dirty = false;
+        $("app").innerHTML =
+          `${d.date !== shiftDate() ? `<p class="notice">${tr("Viewing a different shift date. Check the date before using this plan.", "शिफ्ट की तारीख अलग है। योजना इस्तेमाल करने से पहले जाँचें।")}</p>` : ""}<div class="between"><div><h1>${personal ? tr("Guard view", "गार्ड की ड्यूटी") : tr("Night shift", "रात की शिफ्ट")}</h1>
+ <div class="muted">${esc(d.date)} · 20:00–06:00 IST · ${d.guards.length} ${tr("guards", "गार्ड")} · ${d.posts.length} ${tr("posts", "चौकियाँ")}</div></div>
+ <div class="row"><button id="view">${personal ? tr("Team view", "टीम देखें") : tr("Guard view", "गार्ड की ड्यूटी")}</button>
+ ${personal ? "" : `<button id="edit">${tr("Setup", "सेटिंग")}</button>`}</div></div>
+ <div class="layout" ${personal ? 'style="grid-template-columns:minmax(0,760px);justify-content:center"' : ""}>
+ <div class="stack">
+ ${personal ? "" : summary()}
+ <section class="stack">
+ <div class="row"><label for="when"><b>${tr("View time", "समय चुनें")}</b></label>
+ <select id="when">${times(selected)}</select>
+ <button id="back" aria-label="${tr("Earlier", "पहले")}">←</button><button id="forward" aria-label="${tr("Later", "बाद में")}">→</button>
+ </div>
+ ${weatherView()}${personal ? "" : repairs()}
+ </section>
+ ${personal ? personalView() : handovers() + grid() + fairness()}
+ </div>${personal ? "" : settings(d)}</div>`;
+        $("view").onclick = () => {
+          if (discardDraft()) {
+            personal = !personal;
+            render();
+          }
+        };
+        const changeTime = (i) => {
+          if (!discardDraft()) {
+            $("when").value = selected;
+            return;
+          }
+          selected = Math.max(0, Math.min(N - 1, i));
+          persist();
+          render();
+        };
+        $("when").onchange = (e) => changeTime(+e.target.value);
+        $("back").onclick = () => changeTime(selected - 1);
+        $("forward").onclick = () => changeTime(selected + 1);
+        if (personal) {
+          $("guard").onchange = (e) => {
+            guard = e.target.value;
+            persist();
+            render();
+          };
+          $("whatsapp").onclick = () =>
+            window.open(
+              "https://wa.me/?text=" + encodeURIComponent(message()),
+              "_blank",
+              "noopener,noreferrer",
+            );
+          $("copy").onclick = async () => {
+            try {
+              await navigator.clipboard.writeText(message());
+              status(tr("Copied", "कॉपी हुआ"), false);
+            } catch {
+              prompt(tr("Copy schedule", "सूची कॉपी करें"), message());
+            }
+          };
+          return;
+        }
+        $("edit").onclick = () => $("settings").scrollIntoView({ behavior: "smooth" });
+        document
+          .querySelectorAll("[data-time]")
+          .forEach((b) => (b.onclick = () => changeTime(+b.dataset.time)));
+        document.querySelectorAll("[data-confirm]").forEach(
+          (b) =>
+            (b.onclick = () => {
+              const x = exchanges(selected).find((item) => item.p === +b.dataset.confirm);
+              if (
+                !x?.to ||
+                !discardDraft() ||
+                !confirm(
+                  tr(
+                    "Has the incoming guard physically arrived? This locks the shift through this slot.",
+                    "क्या नया गार्ड चौकी पर पहुँच गया है? इस समय तक सूची लॉक हो जाएगी।",
+                  ) +
+                    "\n" +
+                    label(x.to) +
+                    " · " +
+                    label(x.post.name) +
+                    " · " +
+                    clock(selected),
+                )
+              )
+                return;
+              state.confirmed[x.key] = Date.now();
+              state.active = true;
+              state.locked = Math.max(state.locked, selected + 1);
+              persist();
+              render();
+            }),
+        );
+        $("setup").oninput = () => {
+          dirty = true;
+          status(
+            tr("Setup changed. Apply it to update the schedule.", "सेटिंग बदली है। सूची बदलने के लिए लागू करें।"),
+          );
+        };
+        $("posts").onclick = (e) => {
+          const row = e.target.closest(".post");
+          if (!row) return;
+          if (e.target.hasAttribute("data-up")) row.previousElementSibling?.before(row);
+          else if (e.target.hasAttribute("data-del")) row.remove();
+          else return;
+          $("setup").oninput();
+        };
+        $("add").onclick = () => {
+          $("posts").insertAdjacentHTML("beforeend", postRow({ name: "", exposure: 2, mandatory: true }));
+          $("posts").lastElementChild.querySelector("input").focus();
+          $("setup").oninput();
+        };
+        $("setup").onsubmit = (e) => {
+          e.preventDefault();
+          if (state.active) return;
+          task(async () => {
+            const next = readSetup(),
+              mode = e.submitter?.value;
+            if (mode === "forecast" || (mode !== "sim" && d.forecast)) {
+              try {
+                await forecast(next);
+              } catch {
+                fail(
+                  tr(
+                    "Forecast unavailable for this date. Previous plan retained. Choose simulation to continue.",
+                    "इस तारीख का पूर्वानुमान उपलब्ध नहीं है। पुरानी योजना सुरक्षित है। उदाहरण चुनें।",
+                  ),
+                );
+              }
+            } else simulate(next);
+            await update(next);
+          });
+        };
+        $("leave").onclick = () => {
+          const g = $("who").value;
+          if (
+            !g ||
+            selected < state.locked ||
+            !discardDraft() ||
+            !confirm(
+              label(g) +
+                " · " +
+                clock(selected) +
+                "\n" +
+                tr(
+                  "Mark away for the rest of the shift and lock earlier duties?",
+                  "बाकी शिफ्ट में अनुपस्थित करें और पिछली ड्यूटी लॉक करें?",
+                ),
+            )
+          )
+            return;
+          task(() => update({ ...d, absent: { ...d.absent, [g]: selected } }, true));
+        };
+        $("allow").onclick = () => {
+          if (
+            selected < state.locked ||
+            !discardDraft() ||
+            !confirm(
+              tr(
+                "Change optional coverage from the selected time? Earlier duties will be locked.",
+                "चुने हुए समय से वैकल्पिक कवरेज बदलें? पिछली ड्यूटी लॉक होगी।",
+              ),
+            )
+          )
+            return;
+          task(() => update({ ...d, rules: { ...d.rules, allow_gap: +!d.rules.allow_gap } }, true));
+        };
+        $("new").onclick = () => {
+          if (
+            !confirm(
+              tr(
+                "Replace the current schedule and handover log? Saved fairness points are retained.",
+                "मौजूदा सूची और हस्तांतरण रिकॉर्ड बदलें? सहेजे अंक बने रहेंगे।",
+              ),
+            )
+          )
+            return;
+          const next = { ...d, absent: {}, start_load: get("warmshift", {}), date: shiftDate() };
+          simulate(next);
+          task(() => update(next));
+        };
+        $("save").onclick = () => {
+          if (
+            !discardDraft() ||
+            !confirm(
+              tr(
+                "Count this completed shift in local history once?",
+                "इस पूरी हुई शिफ्ट को स्थानीय इतिहास में गिनें?",
+              ),
+            )
+          )
+            return;
+          save("warmshift", { ...get("warmshift", {}), ...state.out.load });
+          state.counted = true;
+          persist();
+          render();
+        };
+        $("forget").onclick = () => {
+          if (
+            !discardDraft() ||
+            !confirm(
+              tr(
+                "Clear all saved cold duty totals on this device?",
+                "इस डिवाइस से ठंड की ड्यूटी का इतिहास मिटाएँ?",
+              ),
+            )
+          )
+            return;
+          save("warmshift", {});
+          state.counted = false;
+          for (const g of d.guards) state.out.load[g] -= Object.hasOwn(d.start_load, g) ? d.start_load[g] : 0;
+          d.start_load = {};
+          persist();
+          render();
+        };
+        $("week").onclick = () =>
+          task(async () => {
+            let load = {};
+            const nights = [];
+            for (let i = 0; i < 7; i++) {
+              load = (await solve({ ...d, absent: {}, start_load: load })).load;
+              nights.push(load);
+            }
+            const gap = (l) => Math.max(...Object.values(l)) - Math.min(...Object.values(l));
+            $("weekly").innerHTML =
+              `<small>${tr("Same weather, all present. Seven-night spread with history vs repeating night one", "एक जैसा मौसम, पूरी टीम। सात रातों में इतिहास के साथ अंतर और पहली रात दोहराने पर अंतर")} · ${gap(load)} / ${7 * gap(nights[0])}</small><table><tr><th>${tr("Night", "रात")}</th>${nights.map((_, i) => "<th>" + (i + 1) + "</th>").join("")}</tr>${d.guards.map((g) => `<tr><th>${esc(label(g))}</th>${nights.map((l) => "<td>" + l[g] + "</td>").join("")}</tr>`).join("")}</table>`;
+            status();
+          });
+      }
+      $("lang").onclick = () => {
+        if (busy || !discardDraft()) return;
+        hi = !hi;
+        save("ws-hi", hi);
+        status();
+        if (state) render();
+      };
+      $("print").onclick = () => print();
+      if (state) render();
+      else {
+        const d = defaults();
+        simulate(d);
+        task(() => update(d));
+      }
+    </script>
+  </body>
 </html>
