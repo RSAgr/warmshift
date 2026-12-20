@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WarmShift: winter night rota</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --paper:#f3efe6; --ink:#1c1a17; --soft:#655f55; --rule:#cfc7b6; --alert:#a2360f;
+          --c3:#3f3a34; --c2:#a39a89; --c1:#ddd5c3; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  header { display:flex; flex-wrap:wrap; gap:6px 24px; align-items:baseline; padding:16px 24px 12px; border-bottom:1px solid var(--ink); }
+  h1, h2, h3 { font-family:Georgia, serif; font-weight:600; margin:0; }
+  h1 { font-size:30px; } h2 { font-size:20px; } h3 { font-size:16px; margin-bottom:6px; }
+  p { margin:6px 0; } .soft { color:var(--soft); font-size:13px; }
+  .layout { display:grid; grid-template-columns:320px minmax(0,1fr); }
+  aside { border-right:1px solid var(--rule); padding:16px 20px 32px; }
+  aside section { padding-bottom:16px; margin-bottom:16px; border-bottom:1px solid var(--rule); }
+  main { padding:16px 24px 40px; min-width:0; }
+  textarea, input, select, button { font:inherit; color:inherit; background:transparent; border:1px solid var(--ink); border-radius:2px; padding:5px 8px; }
+  textarea { width:100%; height:146px; resize:vertical; }
+  input[type=number] { width:74px; }
+  input[type=range] { width:100%; border:0; padding:0; accent-color:var(--ink); }
+  input[type=checkbox] { accent-color:var(--ink); }
+  label { display:block; margin:6px 0; }
+  button { cursor:pointer; } button.main { background:var(--ink); color:var(--paper); }
+  button.small { padding:2px 7px; font-size:13px; }
+  .post { display:grid; grid-template-columns:minmax(0,1fr) 104px auto auto; gap:4px; margin-bottom:4px; }
+  .post input, .post select { min-width:0; padding:3px 6px; font-size:13px; }
+  .try { border-bottom:1px solid var(--rule); padding-bottom:10px; margin-bottom:12px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0; }
+  .figures { display:flex; flex-wrap:wrap; gap:8px 40px; padding:8px 0 10px; border-bottom:1px solid var(--rule); }
+  .figures b { display:block; font:600 24px Georgia, serif; }
+  .figures span { color:var(--soft); font-size:13px; }
+  .alert { color:var(--alert); font-weight:600; }
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:12.5px; }
+  #rota { table-layout:fixed; min-width:820px; }
+  #rota th, #rota td { border:1px solid var(--paper); padding:3px 2px; text-align:center; height:36px; overflow:hidden; line-height:1.2; }
+  #rota thead th { border-bottom:1px solid var(--ink); font-weight:600; }
+  #rota th.name { text-align:left; width:92px; font-weight:600; }
+  td.e3 { background:var(--c3); color:var(--paper); } td.e2 { background:var(--c2); } td.e1 { background:var(--c1); }
+  #rota td.rest { border:1px dashed var(--soft); color:var(--soft); }
+  #rota td.away { color:var(--soft); border-bottom:1px solid var(--rule); }
+  #rota td.over { border:2px solid var(--alert); }
+  td.new { font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+  .key { display:flex; flex-wrap:wrap; gap:4px 18px; margin:8px 0; font-size:13px; color:var(--soft); }
+  .key i { display:inline-block; width:12px; height:12px; margin-right:6px; vertical-align:-1px; }
+  #fair td, #fair th, #week td, #week th { border-bottom:1px solid var(--rule); padding:4px 8px; text-align:left; }
+  #week td, #week th { text-align:right; } #week th:first-child { text-align:left; }
+  .bar { height:10px; background:var(--ink); }
+  h2 { margin-top:26px; } header + .layout main > h2:first-of-type { margin-top:8px; }
+  @media (max-width:860px) { .layout { grid-template-columns:minmax(0,1fr); } aside { border-right:0; order:2; } }
+  @media print {
+    aside, .try, .row, .noprint, header p { display:none; }
+    .layout { display:block; } body { font-size:12px; }
+    * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>WarmShift</h1>
+  <p>A winter night rota that keeps posts covered and gets every guard indoors in time.</p>
+</header>
+
+<div class="layout">
+<aside>
+  <section>
+    <h3>Temperature tonight</h3>
+    <label>Coldest point: <b id="lowOut">8</b> &deg;C
+      <input id="low" type="range" min="0" max="18" value="8"></label>
+    <div class="row">
+      <select id="city" aria-label="City">
+        <option value="23.41,85.44">Ranchi</option><option value="28.61,77.21">Delhi</option>
+        <option value="26.85,80.95">Lucknow</option><option value="31.10,77.17">Shimla</option>
+      </select>
+      <button id="fetch">Use forecast</button>
+    </div>
+    <p id="source" class="soft" aria-live="polite">Simulated night.</p>
+  </section>
+
+  <section>
+    <h3>Guards</h3>
+    <p class="soft">One name per line.</p>
+    <textarea id="guards">Guard 1
+Guard 2
+Guard 3
+Guard 4
+Guard 5
+Guard 6</textarea>
+  </section>
+
+  <section>
+    <h3>Posts</h3>
+    <p class="soft">Most important first.</p>
+    <div id="posts"></div>
+    <button id="addPost" class="small">Add a post</button>
+  </section>
+
+  <section>
+    <h3>Rest rules</h3>
+    <p class="soft">The supervisor's policy, not medical advice.</p>
+    <label>Cold means below <input id="coldBelow" type="number" value="10"> &deg;C</label>
+    <label>Longest outside when cold<br><input id="coldLimit" type="number" value="150" step="30" min="30"> minutes</label>
+    <label>Longest outside otherwise<br><input id="mildLimit" type="number" value="240" step="30" min="30"> minutes</label>
+    <label><input id="gap" type="checkbox"> If short of guards, leave the last post empty so others can rest</label>
+  </section>
+  <button class="main" id="make">Update the rota</button>
+</aside>
+
+<main>
+  <p class="try"><b>Try this:</b> make a guard leave at midnight below, then tick "leave the last post empty" and compare.</p>
+
+  <div class="figures" id="figures"></div>
+  <div id="message" aria-live="polite"></div>
+
+  <div class="row">
+    <span>Someone has to leave:</span>
+    <select id="who" aria-label="Guard"></select>
+    <span>from</span>
+    <select id="when" aria-label="Time"></select>
+    <button id="leave" class="main">Repair the rota</button>
+    <button id="undo">Everyone present</button>
+    <button id="print">Print</button>
+  </div>
+
+  <div class="scroll"><table id="rota"></table></div>
+  <div class="key">
+    <span><i style="background:var(--c3)"></i>Coldest post</span>
+    <span><i style="background:var(--c2)"></i>Cold post</span>
+    <span><i style="background:var(--c1)"></i>Sheltered post</span>
+    <span><i style="border:1px dashed var(--soft)"></i>Resting indoors</span>
+    <span><b><u>Underlined</u></b>: changed by the repair</span>
+  </div>
+
+  <div class="noprint">
+    <h2>Fairness</h2>
+    <p class="soft">Cold duty counts each half hour outside, more for colder posts, doubled on cold slots. History stays in this browser.</p>
+    <div class="row">
+      <button id="save">Count tonight</button>
+      <button id="forget">Clear history</button>
+      <button id="weekButton">Show a week</button>
+    </div>
+    <div class="scroll"><table id="fair"></table></div>
+    <p id="weekNote"></p>
+    <div class="scroll"><table id="week"></table></div>
+  </div>
+</main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const START = 20 * 60, SLOTS = 20;                     // 8 pm to 6 am
+const clock = i => { const m = (START + i * 30) % 1440; return String(m / 60 | 0).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+const hours = n => (n >> 1) + " h" + (n % 2 ? " 30" : "");
+const el = (tag, text = "", cls = "") => { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; };
+const EXPOSURE = [[3, "Coldest"], [2, "Cold"], [1, "Sheltered"]];
+const DEFAULT_POSTS = [["Main gate", 3], ["Back gate", 3], ["Parking", 2], ["Block walk", 2], ["Lobby", 1]];
+
+let temps = [], absent = {}, last = null, request = 0;
+
+const readHistory = () => { try { return JSON.parse(localStorage.getItem("warmshift") || "{}"); } catch { return {}; } };
+
+function addPost(name = "", exposure = 2) {
+  const row = el("div", "", "post"), input = el("input"), select = el("select");
+  input.value = name; input.placeholder = "Post name"; input.setAttribute("aria-label", "Post name");
+  select.setAttribute("aria-label", "How cold");
+  EXPOSURE.forEach(([v, t]) => select.append(new Option(t, v)));
+  select.value = exposure;
+  const up = el("button", "Up", "small"), remove = el("button", "Remove", "small");
+  up.onclick = () => { if (row.previousElementSibling) { row.previousElementSibling.before(row); make(); } };
+  remove.onclick = () => { row.remove(); make(); };
+  input.onchange = select.onchange = () => make();
+  row.append(input, select, up, remove);
+  $("posts").append(row);
+}
+
+function simulate() {
+  const low = +$("low").value;
+  $("lowOut").textContent = low;
+  // Falls from dusk to about 5 am.
+  temps = Array.from({length: SLOTS}, (_, i) => Math.round((low + 6 * Math.max(0, 1 - i / 18)) * 10) / 10);
+  $("source").textContent = "Simulated night.";
+}
+
+async function forecast() {
+  const [lat, lon] = $("city").value.split(",");
+  $("source").textContent = "Fetching the forecast.";
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m&timezone=Asia%2FKolkata&forecast_days=2`);
+    const h = (await r.json()).hourly;
+    const first = h.time.findIndex(t => t.endsWith("T20:00"));
+    const next = Array.from({length: SLOTS}, (_, i) => h.temperature_2m[first + (i >> 1)]);
+    if (next.some(t => typeof t !== "number")) throw new Error();
+    temps = next;
+    const low = Math.min(...temps);
+    $("lowOut").textContent = low;
+    $("source").textContent = `Open-Meteo forecast, low ${low} \u00b0C.` +
+      (low >= +$("coldBelow").value ? " It stays above your cold line." : "");
+  } catch {
+    simulate();
+    $("source").textContent = "Forecast unavailable. Using the simulated night.";
+  }
+  make();
+}
+
+function input() {
+  const guards = $("guards").value.split("\n").map(s => s.trim()).filter(Boolean);
+  const posts = [...$("posts").children].map(row => ({
+    name: row.querySelector("input").value.trim(), exposure: +row.querySelector("select").value,
+  })).filter(p => p.name);
+  return {
+    guards, posts, temps,
+    rules: {cold_below: +$("coldBelow").value,
+            cold_limit: Math.floor($("coldLimit").value / 30),
+            mild_limit: Math.floor($("mildLimit").value / 30),
+            allow_gap: $("gap").checked ? 1 : 0},
+    absent: Object.fromEntries(Object.entries(absent).filter(([g]) => guards.includes(g))),
+    start_load: readHistory(),
+  };
+}
+
+async function solve(data) {
+  const r = await fetch(location.pathname, {method: "POST", body: JSON.stringify(data)});
+  const out = await r.json();
+  if (!r.ok) throw new Error(out.error);
+  return out;
+}
+
+async function make() {
+  const data = input(), mine = ++request;
+  $("week").replaceChildren(); $("weekNote").textContent = "";
+  try {
+    const out = await solve(data);
+    if (mine !== request) return;               // a newer request is on its way
+    last = out;
+    draw(data, out);
+  } catch (e) {
+    if (mine !== request) return;
+    last = null;
+    $("message").replaceChildren(el("p", e.message || "Could not make the rota.", "alert"));
+    $("figures").replaceChildren(); $("rota").replaceChildren(); $("fair").replaceChildren();
+  }
+}
+
+function figure(value, label) {
+  const d = el("div"); d.append(el("b", value), el("span", label)); return d;
+}
+
+function draw(data, out) {
+  const away = Object.keys(data.absent);
+  const needed = out.slots.length * data.posts.length;
+  const empty = out.slots.reduce((n, s) => n + s.unmanned.length, 0);
+  let longest = 0;
+  data.guards.forEach(g => {
+    let run = 0;
+    out.slots.forEach(s => { run = typeof s.duty[g] === "number" ? run + 1 : 0; longest = Math.max(longest, run); });
+  });
+  const figures = [figure(Math.floor(100 * (needed - empty) / needed) + "%", "of post time covered"),
+                   figure(hours(longest), "longest stretch outside")];
+  if (away.length) figures.push(figure(out.changed, "half-hour duties changed"),
+                                figure(out.changed_if_rebuilt, "if rebuilt from scratch"));
+  $("figures").replaceChildren(...figures);
+
+  const notes = out.problems.map(p => {
+    const span = `from ${clock(p.from)} to ${clock(p.to + 1)}`;
+    return el("p", p.kind === "unmanned"
+      ? `Left empty ${span}: ${p.posts.join(", ")}.`
+      : `${p.guards.join(", ")} stay outside longer than your limit ${span}. ${p.extra} more guard${p.extra > 1 ? "s" : ""} would fix it.`, "alert");
+  });
+  if (!notes.length) notes.push(el("p", "Every post is covered and everyone gets indoors within your limit."));
+  if (away.length) notes.push(el("p", `Away: ${away.map(g => `${g} from ${clock(data.absent[g])}`).join(", ")}. Duties before that are untouched.`));
+  $("message").replaceChildren(...notes);
+
+  drawRota(data, out);
+  drawFairness(data.guards, out.load);
+  fillChoices(data);
+}
+
+function drawRota(data, out) {
+  const head = el("tr"), thead = el("thead"), body = el("tbody");
+  head.append(el("th", "Guard", "name"));
+  for (let i = 0; i < SLOTS; i += 2) {
+    const th = el("th", clock(i)); th.colSpan = 2;
+    th.append(el("br"), el("span", Math.round(out.slots[i].temp) + "\u00b0", "soft"));
+    head.append(th);
+  }
+  thead.append(head);
+
+  data.guards.forEach(g => {
+    const tr = el("tr");
+    tr.append(el("th", g, "name"));
+    let cell = null, key = null, start = 0;
+    out.slots.forEach((s, i) => {
+      const d = s.duty[g];
+      const changed = out.before && d !== "absent" && out.before[i].duty[g] !== d;
+      const over = s.over.includes(g);
+      const now = [d, changed, over].join();
+      if (now === key) cell.colSpan++;
+      else {
+        key = now; start = i;
+        cell = d === null ? el("td", "rest", "rest") : d === "absent" ? el("td", "away", "away")
+             : el("td", data.posts[d].name, "e" + data.posts[d].exposure);
+        if (over) cell.classList.add("over");
+        if (changed) cell.classList.add("new");
+        tr.append(cell);
+      }
+      cell.title = `${g}, ${clock(start)} to ${clock(i + 1)}: ${cell.textContent}`;
+    });
+    body.append(tr);
+  });
+  const cols = el("colgroup");
+  const name = el("col"); name.style.width = "92px"; cols.append(name);
+  for (let i = 0; i < SLOTS; i++) cols.append(el("col"));
+  $("rota").replaceChildren(cols, thead, body);
+}
+
+function drawFairness(guards, load) {
+  const top = Math.max(1, ...guards.map(g => load[g]));
+  $("fair").replaceChildren(...guards.map(g => {
+    const tr = el("tr"), cell = el("td"), bar = el("div", "", "bar");
+    bar.style.width = (100 * load[g] / top) + "%";
+    cell.style.width = "75%"; cell.append(bar);
+    tr.append(el("th", g), el("td", load[g]), cell);
+    return tr;
+  }));
+}
+
+async function showWeek() {
+  const data = {...input(), absent: {}, start_load: {}};
+  const gap = load => { const v = data.guards.map(g => load[g]); return Math.max(...v) - Math.min(...v); };
+  try {
+    const nights = [];
+    let load = {};
+    for (let n = 0; n < 7; n++) {
+      load = (await solve({...data, start_load: load})).load;
+      nights.push(load);
+    }
+    const head = el("tr");
+    head.append(el("th", "Running total"), ...nights.map((_, n) => el("th", "Night " + (n + 1))));
+    $("week").replaceChildren(head, ...data.guards.map(g => {
+      const tr = el("tr");
+      tr.append(el("th", g), ...nights.map(l => el("td", l[g])));
+      return tr;
+    }));
+    $("weekNote").textContent = `Same team, same weather, seven nights. Gap between the most and least cold duty: ${gap(nights[6])} with history carried over, ${7 * gap(nights[0])} if every night repeated the first.`;
+  } catch (e) {
+    $("weekNote").textContent = e.message || "Could not work out the week.";
+  }
+}
+
+function fillChoices(data) {
+  const keep = [$("who").value, $("when").value];
+  $("who").replaceChildren(...data.guards.map(g => new Option(g, g)));
+  if (!$("when").options.length)
+    $("when").append(...Array.from({length: SLOTS}, (_, i) => new Option(clock(i), i)));
+  $("who").value = data.guards.includes(keep[0]) ? keep[0] : data.guards[0];
+  $("when").value = keep[1] || 8;
+}
+
+DEFAULT_POSTS.forEach(p => addPost(...p));
+$("addPost").onclick = () => { addPost(); $("posts").lastElementChild.querySelector("input").focus(); };
+["guards", "coldBelow", "coldLimit", "mildLimit", "gap"].forEach(id => $(id).onchange = () => make());
+$("low").oninput = () => { simulate(); make(); };
+$("fetch").onclick = forecast;
+$("make").onclick = make;
+$("leave").onclick = () => { absent[$("who").value] = +$("when").value; make(); };
+$("undo").onclick = () => { absent = {}; make(); };
+$("print").onclick = () => print();
+$("save").onclick = () => {
+  if (!last) return;
+  localStorage.setItem("warmshift", JSON.stringify(last.load));
+  absent = {}; make();
+};
+$("forget").onclick = () => { localStorage.removeItem("warmshift"); absent = {}; make(); };
+$("weekButton").onclick = showWeek;
+
+simulate(); make();
+</script>
+</body>
+</html>
