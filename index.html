@@ -6,59 +6,103 @@
     <title>WarmShift · Night desk</title>
     <link rel="icon" href="data:," />
     <style>
-      :root {
-        --ink: #122e35;
-        --muted: #49656a;
-        --teal: #00695f;
-        --line: #d7e2df;
-        --bg: #f1f5f3;
-        --orange: #a14012;
-      }
       * {
         box-sizing: border-box;
       }
+      :root {
+        --ink: #172d42;
+        --muted: #526679;
+        --line: #dbe2e7;
+        --accent: #195a91;
+        --highlight: #bc4a18;
+        --paper: #f5f7f9;
+        --green: #1b6855;
+      }
       body {
         margin: 0;
-        background: var(--bg);
+        background: var(--paper);
         color: var(--ink);
         font:
           15px/1.5 "Segoe UI",
           system-ui,
           sans-serif;
+        font-variant-numeric: tabular-nums;
       }
       header {
-        background: var(--ink);
-        color: white;
+        background: white;
+        border-bottom: 1px solid var(--line);
       }
-      nav,
-      main {
-        max-width: 1420px;
+      main,
+      nav {
+        width: min(1340px, 94%);
         margin: auto;
-        padding: 18px 4%;
+      }
+      main {
+        padding: 25px 0 50px;
       }
       nav,
       .row,
-      .between {
+      .between,
+      .brand,
+      .controls,
+      .time,
+      .tabs,
+      .key,
+      .profile,
+      .weather {
         display: flex;
         align-items: center;
         gap: 10px;
         flex-wrap: wrap;
       }
-      .between,
-      nav {
+      nav,
+      .between {
         justify-content: space-between;
       }
-      nav strong {
-        font-size: 23px;
-        letter-spacing: -0.7px;
+      nav {
+        min-height: 66px;
+        gap: 24px;
       }
-      nav span {
-        color: #a4d8cb;
+      .brand {
+        font-size: 22px;
+        font-weight: 720;
+        letter-spacing: -0.85px;
+        gap: 7px;
       }
-      nav button {
+      .brand svg {
+        width: 32px;
+        height: 32px;
+      }
+      .tabs {
+        align-self: stretch;
+        margin-right: auto;
+        gap: 25px;
+      }
+      .tabs button,
+      nav button,
+      .textbtn,
+      .profile {
+        border: none;
         background: transparent;
-        color: white;
-        border-color: #608087;
+        padding: 5px;
+        color: var(--muted);
+      }
+      .tabs button {
+        height: 100%;
+        border-radius: 0;
+        border-bottom: 3px solid transparent;
+        padding: 3px 1px 0;
+      }
+      .tabs button[aria-pressed="true"] {
+        border-color: var(--highlight);
+        color: var(--ink);
+      }
+      nav .row {
+        gap: 16px;
+      }
+      nav #print {
+        border: 1px solid var(--line);
+        padding: 6px 14px;
       }
       h1,
       h2,
@@ -67,33 +111,47 @@
         margin: 0;
       }
       h1 {
-        font-size: clamp(23px, 3vw, 32px);
-        letter-spacing: -0.7px;
+        font-size: clamp(25px, 2.5vw, 32px);
+        font-weight: 670;
+        line-height: 1.25;
+        letter-spacing: -0.85px;
       }
       h2 {
         font-size: 19px;
+        letter-spacing: -0.35px;
       }
       h3 {
         font-size: 16px;
       }
+      html:lang(hi) * {
+        letter-spacing: normal;
+      }
       small,
       .muted,
       summary {
-        font-size: 13px;
+        font-size: 13.5px;
         color: var(--muted);
       }
+      .title {
+        margin-bottom: 20px;
+        gap: 15px;
+      }
+      .title .muted {
+        margin-top: 5px;
+        font-size: 14px;
+      }
       button,
-      select,
       input,
+      select,
       textarea {
         font: inherit;
-        border: 1px solid #a9bebb;
-        border-radius: 8px;
         background: white;
         color: var(--ink);
-        padding: 8px 11px;
-        max-width: 100%;
+        padding: 8px 12px;
         min-width: 0;
+        max-width: 100%;
+        border: 1px solid #c7d1da;
+        border-radius: 7px;
       }
       button,
       summary,
@@ -101,305 +159,725 @@
         cursor: pointer;
       }
       button {
-        font-weight: 600;
         font-size: 14px;
+        font-weight: 600;
       }
-      button:hover {
-        border-color: #168779;
-        box-shadow: 0 0 0 2px #77caba55;
+      button:hover:not(:disabled) {
+        background: #f0f5fa;
+        color: #154973;
       }
       button:disabled {
-        opacity: 0.6;
-        cursor: wait;
+        opacity: 0.5;
+        cursor: not-allowed;
       }
-      .primary {
+      button.primary {
+        background: var(--ink);
+        border-color: var(--ink);
         color: white;
-        background: var(--teal);
-        border-color: transparent;
       }
-      input[type="checkbox"] {
-        accent-color: var(--teal);
-        width: 17px;
-        height: 17px;
-        vertical-align: middle;
+      button.primary:hover:not(:disabled) {
+        background: #284e70;
+        color: white;
       }
-      label {
-        display: block;
+      :focus-visible {
+        outline: 3px solid #db8342;
+        outline-offset: 2px;
+      }
+      .summary {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px 24px;
+        margin: 0 0 18px;
+      }
+      .metrics {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 8px 26px;
+      }
+      .metrics div {
+        display: flex;
+        gap: 7px;
+        align-items: baseline;
+      }
+      .metrics b {
+        font-size: 16px;
+      }
+      .summary .good {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        color: var(--green);
+        font-weight: 600;
         font-size: 14px;
+        gap: 7px;
+      }
+      .summary .good:before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        background: #318669;
+        border-radius: 50%;
+      }
+      .summary details,
+      .summary .notice {
+        width: 100%;
+      }
+      .summary details {
+        max-height: 240px;
+        overflow: auto;
+      }
+      .notice,
+      .bad {
+        color: #893c11;
+        background: #fff1df;
+      }
+      .notice,
+      #status:not(:empty) {
+        padding: 10px 13px;
+        border-left: 3px solid #c5672c;
+        border-radius: 4px;
+        font-size: 14px;
+      }
+      #status:not(:empty) {
+        margin-bottom: 12px;
+      }
+      #status.good {
+        background: #e2f4eb;
+        border-color: var(--green);
+      }
+      #status:empty,
+      #feedback:empty,
+      [hidden] {
+        display: none !important;
       }
       .stack {
         display: grid;
-        gap: 14px;
-        min-width: 0;
         align-content: start;
-      }
-      .layout {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 325px;
-        gap: 18px;
-        align-items: start;
-        margin-top: 16px;
+        gap: 15px;
+        min-width: 0;
       }
       section,
       aside {
-        background: white;
         border: 1px solid var(--line);
-        padding: 18px;
-        border-radius: 15px;
+        background: white;
+        border-radius: 12px;
         min-width: 0;
+        padding: 20px 23px;
+        box-shadow: 0 2px 4px #23384805;
       }
-      .metrics,
+      .lower,
       .split {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 10px;
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+        gap: 18px;
       }
       .split {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
-      .metrics div,
-      .tile {
-        background: #e6f3ef;
-        border-radius: 10px;
-        padding: 12px;
+      .roster {
+        padding: 0;
+        gap: 0;
+        overflow: hidden;
       }
-      .metrics b,
-      .tile b {
-        display: block;
-        font-size: clamp(18px, 2vw, 24px);
+      .toolbar {
+        padding: 16px 22px;
+        border-bottom: 1px solid var(--line);
+      }
+      .time {
+        gap: 0;
+        flex-wrap: nowrap;
+      }
+      .time button {
+        padding: 7px 11px;
+        color: var(--muted);
+        border-radius: 7px 0 0 7px;
+      }
+      .time #forward {
+        border-radius: 0 7px 7px 0;
+      }
+      .time select {
+        padding: 6px 8px;
+        border-radius: 0;
         font-weight: 650;
-        overflow-wrap: anywhere;
+        border-left: none;
+        border-right: none;
       }
-      .metrics .bad,
-      .bad,
-      .notice {
-        background: #fff1de;
-        color: #893710;
+      .controls {
+        gap: 18px;
       }
-      .notice,
-      .good {
-        border-left: 4px solid #cb5e27;
-        border-radius: 6px;
-        padding: 10px 13px;
+      .weather {
+        gap: 6px;
+        color: var(--accent);
         font-size: 14px;
+        padding: 5px;
+        border: 0;
       }
-      .good {
-        background: #e6f3ef;
-        color: #075c53;
-        border-color: #007768;
+      .weather svg,
+      nav button svg,
+      .primary svg {
+        vertical-align: -4px;
+        margin-right: 5px;
       }
       .scroll {
         overflow: auto;
       }
       table {
-        border-collapse: separate;
-        border-spacing: 2px;
+        border-collapse: collapse;
         width: 100%;
-        font-size: 13px;
         text-align: left;
+        font-size: 14px;
       }
-      td,
-      th {
-        padding: 7px;
-        vertical-align: middle;
+      th,
+      td {
+        padding: 9px;
+        text-align: left;
         overflow-wrap: anywhere;
+        border-bottom: 1px solid #e9edf1;
       }
       th {
-        color: var(--muted);
         font-weight: 600;
+        color: var(--muted);
       }
       #grid {
-        min-width: 1060px;
         table-layout: fixed;
+        min-width: 1020px;
+        font-size: 13px;
+        border-collapse: separate;
+        border-spacing: 0;
+      }
+      #grid th,
+      #grid td {
+        padding: 0;
+        border: none;
         text-align: center;
-        font-size: 12px;
+      }
+      #grid thead th {
+        background: #f8fafc;
+        border-bottom: 1px solid #e6ebef;
+        padding: 6px 0;
       }
       #grid th:first-child {
         position: sticky;
         left: 0;
+        z-index: 2;
+        width: 130px;
         background: white;
-        width: 95px;
         text-align: left;
+        padding-left: 19px;
       }
-      #grid td {
+      #grid thead th:first-child {
+        background: #f8fafc;
+        font-size: 13px;
+      }
+      #grid th button[data-time] {
+        background: transparent;
+        color: var(--muted);
+        border: none;
+        font-size: 12.5px;
+        padding: 5px 0;
+        width: 100%;
+        font-weight: 500;
+      }
+      #grid th.active button[data-time] {
+        background: var(--highlight);
         border-radius: 5px;
-        padding: 6px 2px;
-      }
-      #grid th button {
-        font-size: 12px;
-        padding: 3px;
-        border: 0;
-        color: inherit;
-      }
-      #grid th.active button {
         color: white;
-        background: var(--teal);
+        font-weight: 650;
+      }
+      #grid th button[data-time]:hover {
+        background: #f7ddc8;
+        color: #713309;
+      }
+      #grid tbody td {
+        position: relative;
+        padding: 3px 2px;
+        height: 46px;
+      }
+      #grid tbody tr:first-child td {
+        padding-top: 12px;
+      }
+      #grid tbody tr:last-child td {
+        padding-bottom: 12px;
+      }
+      #grid tbody tr:hover th {
+        background: #f6f8fa;
+      }
+      #grid td button {
+        display: block;
+        width: 100%;
+        height: 100%;
+        min-height: 40px;
+        border-radius: 5px;
+        border: 0;
+        font-weight: 550;
+        font-size: 13px;
+        line-height: 1.1;
+        padding: 3px;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      #grid td button:hover {
+        box-shadow: inset 0 0 0 2px var(--accent);
+      }
+      #grid td[colspan="1"] button {
+        font-size: 12px;
+        white-space: normal;
+        overflow-wrap: normal;
+        padding: 2px 1px;
+      }
+      #grid td[data-active]:after {
+        content: "";
+        position: absolute;
+        left: var(--marker);
+        width: 2px;
+        background: linear-gradient(#df6a2f 0 22%, transparent 22% 78%, #df6a2f 78%);
+        top: 0;
+        bottom: 0;
+        pointer-events: none;
+      }
+      .profile {
+        gap: 8px;
+        font-size: 13px;
+        color: var(--ink);
+        text-align: left;
+        padding: 6px 0;
+        flex-wrap: nowrap;
+      }
+      .profile span {
+        display: flex;
+        width: 27px;
+        height: 27px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-size: 11px;
+        background: #edf1f5;
+        color: #40576e;
+        flex-shrink: 0;
       }
       .e3 {
-        background: #234454;
+        background: #32587d;
         color: white;
       }
       .e2 {
-        background: #9ec3cf;
+        background: #cedff1;
+        color: #183d61;
       }
       .e1 {
-        background: #dbe9e8;
+        background: #e2e9ef;
+        color: #344c63;
       }
       .rest {
-        background: #dff3dc;
-        color: #20572e;
+        background: #d9f0e7;
+        color: #165741;
       }
       .away {
-        color: #626f72;
-        background: #eee;
+        background: #f4f2ef;
+        color: #635a51;
       }
       .over {
-        outline: 2px solid #db611c;
-        outline-offset: -2px;
+        box-shadow: inset 0 0 0 2px #cb5122;
       }
       .changed {
         text-decoration: underline;
         text-underline-offset: 3px;
       }
-      .key span {
-        padding: 3px 8px;
-        border-radius: 4px;
-        font-size: 12px;
+      .key {
+        border-top: 1px solid #e8edf1;
+        padding: 13px 22px;
+        gap: 8px 20px;
+        font-size: 13px;
+        color: var(--muted);
       }
-      aside form,
-      fieldset {
+      .key span {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .key i {
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+      }
+      .key small {
+        margin-left: auto;
+      }
+      .handover {
+        padding: 12px 0;
+        border-top: 1px solid var(--line);
+      }
+      .handover:first-child {
+        border: 0;
+        padding-top: 0;
+      }
+      .handover:last-child {
+        padding-bottom: 0;
+      }
+      .handover b {
+        font-weight: 650;
+      }
+      .handover .primary {
+        background: var(--accent);
+        border-color: transparent;
+      }
+      details > summary {
+        color: var(--accent);
+        font-weight: 600;
+      }
+      summary:hover,
+      .textbtn:hover {
+        text-decoration: underline;
+      }
+      details[open] > summary {
+        margin-bottom: 9px;
+      }
+      a,
+      .textbtn {
+        color: var(--accent);
+      }
+      .notice a {
+        color: inherit;
+      }
+      .tile {
+        background: #edf3f9;
+        padding: 16px;
+        border-radius: 8px;
+      }
+      .tile b {
+        display: block;
+        font-size: 22px;
+        overflow-wrap: anywhere;
+      }
+      .tile:first-child {
+        background: #dff2eb;
+      }
+      .bar {
+        background: #e4edf4;
+        height: 10px;
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .bar div {
+        background: #496e90;
+        height: 100%;
+      }
+      .timeline tr.active {
+        background: #edf6ff;
+      }
+      .break {
+        overflow-wrap: anywhere;
+      }
+      dialog {
+        width: min(620px, 96%);
+        max-height: 90dvh;
+        border: 0;
+        border-radius: 13px;
+        padding: 0;
+        color: inherit;
+        box-shadow: 0 15px 75px #142d4840;
+      }
+      dialog::backdrop {
+        background: #10263d66;
+      }
+      body:has(dialog[open]) {
+        overflow: hidden;
+      }
+      dialog .top {
+        background: white;
+        position: sticky;
+        top: 0;
+        border-bottom: 1px solid var(--line);
+        padding: 13px 20px;
+        z-index: 4;
+      }
+      dialog aside {
+        padding: 18px 22px;
+        border: 0;
+      }
+      #feedback:not(:empty) {
+        position: sticky;
+        top: 63px;
+        color: #713309;
+        background: #fff0dd;
+        padding: 10px 20px;
+        z-index: 3;
+      }
+      fieldset,
+      aside form {
         display: grid;
         gap: 12px;
-        min-width: 0;
-      }
-      fieldset {
         border: 0;
+        min-width: 0;
         padding: 0;
         margin: 0;
+      }
+      label {
+        display: block;
+        font-size: 14px;
+      }
+      input[type="checkbox"] {
+        width: 17px;
+        height: 17px;
+        accent-color: var(--accent);
+        vertical-align: middle;
       }
       fieldset > label input:not([type="checkbox"]),
       .split label input,
       textarea {
         width: 100%;
+        margin-top: 4px;
       }
-      .post,
-      .handover {
-        padding: 10px 0;
-        border-bottom: 1px solid var(--line);
+      fieldset h3 {
+        border-top: 1px solid var(--line);
+        padding-top: 15px;
       }
       .post {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
-        gap: 6px;
+        gap: 8px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
       }
       .post button {
-        padding: 5px 9px;
+        padding: 6px 10px;
+        font-size: 13px;
       }
       .post input,
       .post select {
+        padding: 7px;
         font-size: 14px;
-        padding: 6px;
       }
       .post label {
         align-self: center;
       }
       hr {
-        border: 0;
-        border-top: 1px solid var(--line);
-        width: 100%;
-        margin: 2px 0;
-      }
-      #status:empty {
         display: none;
       }
-      #status {
-        margin: 10px 0;
+      #rotation {
+        margin-left: 8px;
       }
-      summary {
-        font-weight: 600;
+      #applybar {
+        display: flex;
+        position: sticky;
+        bottom: 0;
+        background: white;
+        padding: 12px 0;
+        border-top: 1px solid var(--line);
+        justify-content: flex-end;
       }
-      .bar {
-        background: #c8e3db;
-        height: 8px;
-        border-radius: 10px;
+      #new {
+        justify-self: start;
+        color: #8b401d;
       }
-      .bar div {
-        background: var(--teal);
-        height: 100%;
-        border-radius: 10px;
+      .single {
+        max-width: 850px;
+        margin: auto;
       }
-      .timeline td {
-        border-bottom: 1px solid var(--line);
-      }
-      .timeline tr.active {
-        background: #e6f3ef;
-      }
-      a {
-        color: var(--teal);
-      }
-      .break {
-        overflow-wrap: anywhere;
+      .mobile-roster {
+        display: none;
       }
       @media (max-width: 960px) {
-        .layout {
-          grid-template-columns: minmax(0, 1fr);
+        .lower {
+          grid-template-columns: 1fr;
         }
-        main,
+        .summary .good {
+          margin: 0;
+        }
+        .brand {
+          font-size: 20px;
+        }
+        .tabs,
         nav {
-          padding: 14px;
+          gap: 15px;
+        }
+        .key small {
+          margin: 0;
+        }
+        .metrics {
+          gap: 12px;
+        }
+      }
+      @media (max-width: 760px) {
+        .title .muted span {
+          display: block;
+        }
+        .title .muted span + span:before {
+          content: none;
+        }
+        nav,
+        main {
+          width: 94%;
+        }
+        nav {
+          padding-top: 11px;
+          gap: 6px;
+        }
+        .tabs {
+          order: 3;
+          width: 100%;
+          justify-content: space-between;
+          height: 44px;
+          gap: 4px;
+        }
+        .tabs button {
+          font-size: 13.5px;
+        }
+        main {
+          padding-top: 18px;
+        }
+        .title {
+          margin-bottom: 14px;
+        }
+        .title .muted {
+          font-size: 13px;
+        }
+        .summary {
+          gap: 10px;
+        }
+        .metrics {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 10px;
         }
         .metrics div {
-          padding: 9px;
-        }
-        section,
-        aside {
-          padding: 13px;
-        }
-        .row {
-          gap: 7px;
+          display: block;
         }
         .metrics small {
+          display: block;
           font-size: 12px;
+          line-height: 1.3;
+        }
+        .metrics b {
+          font-size: 15px;
+        }
+        section,
+        dialog aside {
+          padding: 16px;
+        }
+        .toolbar {
+          padding: 12px 14px;
+        }
+        .controls {
+          width: 100%;
+          justify-content: space-between;
+          gap: 7px;
+        }
+        .time button {
+          font-size: 13px;
+          padding: 8px;
+        }
+        .time select {
+          font-size: 14px;
+          padding: 7px;
+        }
+        .weather {
+          padding-left: 0;
+        }
+        .weather svg {
+          display: none;
+        }
+        .mobile-roster {
+          display: block;
+        }
+        .mobile-roster button {
+          font-size: 13px;
+        }
+        .mobile-roster td,
+        .mobile-roster th {
+          padding: 8px 10px;
+          font-size: 13px;
+        }
+        .mobile-roster td span {
+          display: inline-block;
+          padding: 4px 7px;
+          border-radius: 4px;
+        }
+        .mobile-roster table {
+          table-layout: fixed;
+        }
+        .mobile-roster summary {
+          padding: 10px 14px;
+        }
+        .roster:not(.expanded) .wide,
+        .roster:not(.expanded) .key {
+          display: none;
+        }
+        .post button {
+          padding: 6px;
+          font-size: 12px;
+        }
+        .post input {
+          width: 100%;
+        }
+        .post label {
+          font-size: 13px;
+        }
+        .split {
+          gap: 8px;
+        }
+        .tile {
+          padding: 10px;
+        }
+        .tile b {
+          font-size: 18px;
+        }
+      }
+      @media (min-width: 761px) {
+        .title .muted span + span:before {
+          content: " · ";
         }
       }
       @media print {
-        nav button,
-        aside,
-        button,
-        form,
+        .mobile-roster,
         .noprint,
+        nav button,
+        dialog,
+        .controls,
+        .tabs,
         #status {
           display: none !important;
         }
-        .layout {
-          display: block;
-        }
         main,
-        section,
         nav {
-          padding: 5px;
+          width: 100%;
+          padding: 0;
         }
-        body {
-          background: white;
+        section {
+          padding: 8px;
+          break-inside: avoid;
         }
-        .scroll {
-          overflow: visible;
+        .roster .wide {
+          display: block !important;
+        }
+        .roster .key {
+          display: flex !important;
         }
         #grid {
           min-width: 0;
           font-size: 10px;
         }
-        #grid th button {
-          display: inline !important;
-          font-size: 9px;
-          padding: 0;
+        #grid th:first-child {
+          width: 80px;
+          padding-left: 0;
+        }
+        #grid td button,
+        #grid th button[data-time] {
+          font-size: 10px;
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
+        #grid .profile span {
+          display: none;
+        }
+        button:not(#grid button) {
+          display: none;
         }
         * {
           print-color-adjust: exact;
           -webkit-print-color-adjust: exact;
-        }
-        section {
-          break-inside: avoid;
         }
         @page {
           size: landscape;
@@ -411,7 +889,22 @@
   <body>
     <header>
       <nav>
-        <strong><span>◒</span> WarmShift</strong>
+        <strong class="brand"
+          ><svg viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="9" fill="#192f45" />
+            <path
+              d="M6 11l5 12 5-14 5 14 5-12"
+              fill="none"
+              stroke="#ffa665"
+              stroke-width="3.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            /></svg
+          >WarmShift</strong
+        >
+        <div class="tabs">
+          <button id="team"></button><button id="view"></button><button id="balance"></button>
+        </div>
         <div class="row"><button id="lang"></button><button id="print"></button></div>
       </nav>
     </header>
@@ -538,6 +1031,10 @@
         guard = state?.guard ?? "Guard 1",
         personal = false;
       function status(msg = "", bad = true) {
+        if ($("setupDialog")?.open) {
+          $("feedback").textContent = msg;
+          return;
+        }
         $("status").textContent = msg;
         $("status").className = bad ? "notice" : "good";
       }
@@ -596,6 +1093,7 @@
         const out = await solve(d, repair ? state.out.slots : null, locked);
         state = { d, out, locked, active: repair, confirmed: repair ? state.confirmed : {}, counted: false };
         if (!d.guards.includes(guard)) guard = d.guards[0];
+        if ($("setupDialog")?.open) $("setupDialog").close();
         status();
         persist();
         render();
@@ -610,16 +1108,21 @@
       function postRow(p) {
         return `<div class="post">
  <input aria-label="${tr("Post", "चौकी")}" maxlength="64" required value="${esc(p.name)}">
- <div><button type="button" data-up aria-label="${tr("Move up", "ऊपर करें")}">↑</button>
- <button type="button" data-del aria-label="${tr("Remove", "हटाएँ")}">×</button></div>
+ <div><button type="button" data-up aria-label="${tr("Move up", "ऊपर करें")}">${tr("Move up", "ऊपर")}</button>
+ <button type="button" data-del aria-label="${tr("Remove", "हटाएँ")}">${tr("Remove", "हटाएँ")}</button></div>
  <select aria-label="${tr("Exposure", "ठंड का स्तर")}">${[3, 2, 1].map((e) => opt(e, exposure(e), p.exposure)).join("")}</select>
  <label><input type="checkbox" ${check(p.mandatory)}> ${tr("Required", "अनिवार्य")}</label></div>`;
       }
       function settings(d) {
         const r = d.rules;
         return `<aside id="settings" class="stack">
- <div class="between"><h2>${tr("Shift setup", "शिफ्ट सेटिंग")}</h2>${state.active ? "🔒" : ""}</div>
- ${state.active ? `<p class="muted">${tr("Setup locked during live repairs. Start a new plan to edit.", "शिफ्ट के दौरान सेटिंग लॉक हैं। बदलाव के लिए नई योजना बनाएँ।")}</p>` : ""}
+
+ ${
+   state.active
+     ? `<p class="muted">${tr("This shift has recorded changes. Start a new plan to edit the team or rules.", "शिफ्ट के दौरान सेटिंग लॉक हैं। बदलाव के लिए नई योजना बनाएँ।")}</p>
+ <button id="new">${tr("Start a new plan", "नई योजना शुरू करें")}</button>`
+     : ""
+ }
  <form id="setup"><fieldset ${state.active ? "disabled" : ""}>
  <label>${tr("Shift starts at 20:00 IST", "शिफ्ट रात 8 बजे से")}<input id="date" type="date" required value="${esc(d.date)}"></label>
  <h3>${tr("Weather", "मौसम")}</h3>
@@ -635,7 +1138,7 @@
  <label>${tr("One name per line", "हर पंक्ति में एक नाम")}<textarea required rows="5" id="guards">${esc(d.guards.join("\n"))}</textarea></label>
  <h3>${tr("Posts", "चौकियाँ")}</h3><small>${tr("Required posts come first. Rank each group from highest priority down.", "अनिवार्य चौकियाँ पहले। हर समूह में ज़रूरी चौकी ऊपर रखें।")}</small>
  <div id="posts">${d.posts.map(postRow).join("")}</div>
- <button type="button" id="add">+ ${tr("Add post", "चौकी जोड़ें")}</button>
+ <button type="button" id="add">${tr("Add post", "चौकी जोड़ें")}</button>
  <h3>${tr("Site policy", "स्थल के नियम")}</h3>
  <label>${tr("Cold below °C", "इससे कम पर ठंड °C")}<input id="below" type="number" min="-60" max="60" step="0.1" required value="${r.cold_below}"></label>
  <label><input id="wet" type="checkbox" ${check(r.wet_cold)}> ${tr("Apply cold limit in rain", "बारिश में ठंड की सीमा लगाएँ")}</label>
@@ -644,8 +1147,8 @@
  <label>${tr("Swap when no relief is available", "अतिरिक्त गार्ड न होने पर अदला-बदली")}<select id="rotation">${[0, 1, 2, 3, 4, 6, 8].map((v) => opt(v, v ? duration(v) : tr("Off", "बंद"), r.rotation)).join("")}</select></label>
  <label><input id="gap" type="checkbox" ${check(r.allow_gap)}> ${tr("Allow optional vacancies for breaks", "विश्राम के लिए वैकल्पिक चौकी खाली छोड़ सकते हैं")}</label>
  <small>${tr("Use approved limits. Sheltered duty still counts as work. These are planning settings, not medical guidance.", "स्वीकृत सीमाएँ लगाएँ। आड़ में ड्यूटी भी काम है। ये योजना के नियम हैं, चिकित्सा सलाह नहीं।")}</small>
- <button class="primary" name="mode" value="apply">${tr("Apply setup", "सेटिंग लागू करें")}</button></fieldset></form>
- <button id="new">${tr("Start a new plan", "नई योजना शुरू करें")}</button>
+ <div id="applybar" ${state.active ? "hidden" : ""}><button class="primary" name="mode" value="apply">${tr("Save changes", "सेटिंग लागू करें")}</button></div></fieldset></form>
+ ${state.active ? "" : `<button id="new">${tr("Start a new plan", "नई योजना शुरू करें")}</button>`}
  </aside>`;
       }
       function readSetup() {
@@ -723,7 +1226,8 @@
         const issue = slots
           .map((s, i) => {
             const gaps = s.unmanned.map(
-              (p) => (d.posts[p].mandatory ? "⚠ " : "") + esc(label(d.posts[p].name)),
+              (p) =>
+                (d.posts[p].mandatory ? tr("Required · ", "अनिवार्य · ") : "") + esc(label(d.posts[p].name)),
             );
             return gaps.length || s.over.length
               ? `<tr><th>${clock(i)}</th><td>${gaps.join(", ") || "—"}</td><td>${s.over.map((g) => esc(label(g))).join(", ") || "—"}</td></tr>`
@@ -732,35 +1236,35 @@
           .join("");
         const metric = (v, text, warn) =>
           `<div class="${warn ? "bad" : ""}"><b>${v}</b><small>${text}</small></div>`;
-        return `<section class="stack">
+        return `<div class="summary">
  <div class="metrics">
- ${metric(((100 * (total - empty)) / total).toFixed(1).replace(/\.0$/, "") + "%", tr("Planned coverage", "तय कवरेज"), empty)}
- ${metric(duration(longest), tr("Longest duty without break", "बिना विश्राम सबसे लंबी ड्यूटी"), over.length)}
- ${metric(Math.min(...spans) * 30 + "–" + duration(Math.max(...spans)), tr("Break time per guard", "प्रति गार्ड विश्राम"))}
+ ${metric(((100 * (total - empty)) / total).toFixed(1).replace(/\.0$/, "") + "%", tr("coverage", "तय कवरेज"), empty)}
+ ${metric(duration(longest), tr("longest stretch", "बिना विश्राम सबसे लंबी ड्यूटी"), over.length)}
+ ${metric(Math.min(...spans) * 30 + "–" + duration(Math.max(...spans)), tr("breaks per guard", "प्रति गार्ड विश्राम"))}
  </div>
  ${missing.length ? `<div class="notice"><b>${tr("Required post uncovered. Arrange relief immediately.", "अनिवार्य चौकी खाली है। तुरंत गार्ड की व्यवस्था करें।")}</b></div>` : ""}
  ${over.length ? `<div class="notice">${tr("Break limit exceeded from", "विश्राम सीमा पहली बार पार हुई")} <b>${clock(slots.indexOf(over[0]))}</b>. ${tr("Arrange relief. A swap is still duty.", "अतिरिक्त गार्ड बुलाएँ। अदला-बदली विश्राम नहीं है।")}</div>` : ""}
  ${
    issue
      ? `<details ${missing.length ? "open" : ""}><summary>${tr("Review gaps and missed breaks", "खाली चौकियाँ और छूटे विश्राम")} · ${tr("first issue", "पहली समस्या")} ${clock(slots.findIndex((s) => s.over.length || s.unmanned.length))}</summary>
- <table><tr><th>${tr("Time", "समय")}</th><th>${tr("Vacant (⚠ required)", "खाली (⚠ अनिवार्य)")}</th><th>${tr("Over limit", "सीमा पार")}</th></tr>${issue}</table></details>`
-     : `<p class="good">${tr("All posts scheduled within your break limits.", "सभी चौकियाँ तय हैं और विश्राम सीमाएँ पूरी हैं।")}</p>`
+ <table><tr><th>${tr("Time", "समय")}</th><th>${tr("Uncovered posts", "खाली चौकियाँ")}</th><th>${tr("Over limit", "सीमा पार")}</th></tr>${issue}</table></details>`
+     : `<p class="good">${tr("All posts covered within break limits", "सभी चौकियाँ तय हैं और विश्राम सीमाएँ पूरी हैं।")}</p>`
  }
- ${out.before ? `<small>${out.changed} ${tr("half-hour assignments changed", "आधे घंटे की ड्यूटी बदलीं")} · ${out.changed_if_rebuilt} ${tr("if rebuilt", "दोबारा बनाने पर")}</small>` : ""}
- </section>`;
+ ${out.changed ? `<small>${out.changed} ${tr("half-hour assignments changed", "आधे घंटे की ड्यूटी बदलीं")} · ${out.changed_if_rebuilt} ${tr("if rebuilt", "दोबारा बनाने पर")}</small>` : ""}
+ </div>`;
       }
       function weatherView() {
         const { d, out } = state,
           s = out.slots[selected];
-        return `<details><summary>${d.forecast ? cities[d.city][+hi] + " · Open-Meteo" : tr("Simulation", "उदाहरण")} · ${s.temp}°C · ${tr("Feels like", "महसूस")} ${s.feels}°C · ${s.rain} mm/h · ${tr("Limit", "सीमा")} ${duration(s.limit)}</summary>
+        return `<details open><summary>${d.forecast ? cities[d.city][+hi] + " · Open-Meteo" : tr("Simulation", "उदाहरण")} · ${s.temp}°C · ${tr("Feels like", "महसूस")} ${s.feels}°C · ${s.rain} mm/h · ${tr("Limit", "सीमा")} ${duration(s.limit)}</summary>
  <small>${tr("The lower of air and feels-like temperature sets the limit. Forecast feels-like includes wind chill. Rain can trigger cold rules.", "हवा और महसूस होने वाले तापमान में जो कम है उससे सीमा तय होती है। पूर्वानुमान में हवा की ठंडक शामिल है। बारिश में ठंड के नियम लग सकते हैं।")} <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></small>
  <div class="scroll"><table><tr><th>IST</th><th>°C</th><th>${tr("Feels °C", "महसूस °C")}</th><th>${tr("Wind km/h", "हवा किमी/घं")}</th><th>${tr("Rain mm/h", "बारिश मिमी/घं")}</th><th>${tr("Limit", "सीमा")}</th></tr>
  ${out.slots.map((x, i) => `<tr class="${x.cold ? "bad" : ""}"><th>${clock(i)}</th><td>${x.temp}</td><td>${x.feels}</td><td>${d.forecast ? x.wind : "—"}</td><td>${x.rain}</td><td>${duration(x.limit)}</td></tr>`).join("")}</table></div></details>`;
       }
       function grid() {
         const { out, d } = state;
-        return `<section class="stack"><h2>${tr("Team schedule", "टीम की ड्यूटी")}</h2>
- <div class="scroll"><table id="grid"><thead><tr><th>${tr("Guard", "गार्ड")}</th>${out.slots.map((s, i) => `<th class="${i === selected ? "active" : ""}"><button data-time="${i}">${clock(i)}</button></th>`).join("")}</tr></thead><tbody>
+        return `<section class="stack roster ${expanded ? "expanded" : ""}"><div class="between toolbar"><h2>${tr("Duty roster", "ड्यूटी सूची")}</h2>${timeControls()}</div>${compact()}
+ <div class="scroll wide"><table id="grid"><thead><tr><th>${tr("Guard", "गार्ड")}</th>${out.slots.map((s, i) => `<th class="${i === selected ? "active" : ""}"><button data-time="${i}">${clock(i)}</button></th>`).join("")}</tr></thead><tbody>
  ${d.guards
    .map((g) => {
      let cells = "";
@@ -774,13 +1278,21 @@
        let j = i + 1;
        while (j < N && props(j).join() === props(i).join()) j++;
        const cls = p === null ? "rest" : p === "absent" ? "away" : "e" + d.posts[p].exposure;
-       cells += `<td colspan="${j - i}" class="${cls} ${late ? "over" : ""} ${changed ? "changed" : ""}" title="${clock(i)}–${clock(j)} · ${esc(dutyName(p))}">${esc(dutyName(p))}</td>`;
+       const marker =
+         i <= selected && selected < j
+           ? `data-active style="--marker:${(100 * (selected - i)) / (j - i)}%"`
+           : "";
+       const title = clock(i) + "–" + clock(j) + " · " + esc(dutyName(p));
+       cells += `<td colspan="${j - i}" ${marker}><button data-slot="${i}" class="${cls} ${late ? "over" : ""} ${changed ? "changed" : ""}" title="${title}" aria-label="${title}">${p === null ? tr("Break", "विश्राम") : esc(dutyName(p))}</button></td>`;
        i = j;
      }
-     return `<tr><th>${esc(label(g))}</th>${cells}</tr>`;
+     return `<tr><th>${guardButton(g)}</th>${cells}</tr>`;
    })
    .join("")}</tbody></table></div>
- <div class="row key">${[3, 2, 1].map((x) => `<span class="e${x}">${exposure(x)}</span>`).join("")}<span class="rest">${dutyName(null)}</span><span class="over">${tr("Over limit", "सीमा पार")}</span><span class="changed">${tr("Changed", "बदलाव")}</span></div>
+ <div class="key">${[3, 2, 1].map((x) => `<span><i class="e${x}"></i>${exposure(x)}</span>`).join("")}<span><i class="rest"></i>${dutyName(null)}</span>
+ ${out.slots.some((x) => x.over.length) ? `<span><i class="over"></i>${tr("Over limit", "सीमा पार")}</span>` : ""}
+ ${out.changed ? `<span class="changed">${tr("Changed", "बदलाव")}</span>` : ""}
+ <small>${tr("Select a guard for their schedule.", "ड्यूटी देखने के लिए गार्ड चुनें।")}</small></div>
  </section>`;
       }
       function exchanges(t) {
@@ -806,17 +1318,18 @@
           exchanges(i).some((x) => x.to && !state.confirmed[x.key]),
         );
         return `<section class="stack"><div class="between"><h2>${tr("Handovers", "कार्यभार हस्तांतरण")} · ${clock(selected)}</h2><b>${n} ${tr("pending", "बाकी")}</b></div>
- <small>${hold()} ${tr("Confirm physical arrival on this device. No cross-device sync.", "इसी डिवाइस पर पहुँचने की पुष्टि करें। दूसरे डिवाइस से सिंक नहीं होता।")}</small>
- ${earlier.length ? `<details><summary>${tr("Earlier times with unrecorded arrivals", "पहले के समय जिनमें आगमन दर्ज नहीं है")} · ${earlier.length}</summary><div class="row">${earlier.map((i) => `<button data-time="${i}">${clock(i)}</button>`).join("")}</div></details>` : ""}
- <div>${
-   list
-     .map((x) => {
-       const confirmed = state.confirmed[x.key];
-       return `<div class="between handover break"><div><b>${esc(label(x.post.name))}</b><br>${x.from ? esc(label(x.from)) : "—"} → ${x.to ? esc(label(x.to)) : tr("Unstaffed", "खाली")}</div>
- ${!x.to ? `<span class="notice">${tr("Escalate to supervisor", "सुपरवाइज़र को बताएँ")}</span>` : confirmed ? `<small>✓ ${tr("Arrival recorded", "आगमन दर्ज")} ${new Date(confirmed).toLocaleTimeString(hi ? "hi-IN" : "en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} IST</small>` : `<button data-confirm="${x.p}">${tr("Confirm arrival", "आगमन की पुष्टि")}</button>`}</div>`;
-     })
-     .join("") || tr("No scheduled changes.", "कोई बदलाव नहीं।")
- }</div></section>`;
+ <small>${tr("Confirm only when the next guard is at the post. Records stay on this device.", "अगला गार्ड चौकी पर पहुँचने पर ही पुष्टि करें। रिकॉर्ड इसी डिवाइस पर रहता है।")}</small>
+  <div>${
+    list
+      .map((x) => {
+        const confirmed = state.confirmed[x.key];
+        return `<div class="between handover break"><div><b>${esc(label(x.post.name))}</b><br>${x.from ? esc(label(x.from)) : "—"} ${tr("to", "से")} ${x.to ? esc(label(x.to)) : tr("Unstaffed", "खाली")}</div>
+ ${!x.to ? `<span class="notice">${tr("Escalate to supervisor", "सुपरवाइज़र को बताएँ")}</span>` : confirmed ? `<small>${tr("Arrival recorded", "आगमन दर्ज")} ${new Date(confirmed).toLocaleTimeString(hi ? "hi-IN" : "en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} IST</small>` : `<button class="primary" data-confirm="${x.p}">${tr("Confirm arrival", "आगमन की पुष्टि")}</button>`}</div>`;
+      })
+      .join("") || tr("No scheduled changes.", "कोई बदलाव नहीं।")
+  }</div>
+ ${earlier.length ? `<details><summary>${tr("Earlier handovers to review", "पहले के समय जिनमें आगमन दर्ज नहीं है")} · ${earlier.length}</summary><div class="row">${earlier.map((i) => `<button data-time="${i}">${clock(i)}</button>`).join("")}</div></details>` : ""}
+</section>`;
       }
       function personalView() {
         const parts = segments(guard),
@@ -833,7 +1346,7 @@
  <div class="split">${card(tr("Planned at", "तय समय") + " " + clock(selected), parts[idx])}${card(tr("Next", "अगली"), parts[idx + 1])}</div>
  <table class="timeline">${parts.map((p, i) => `<tr class="${idx === i ? "active" : ""}"><th>${range(p)}</th><td>${esc(dutyName(p.d))}</td></tr>`).join("")}</table>
  <small>${hold()}</small>
- <div class="row"><button class="primary" id="whatsapp">${tr("Review in WhatsApp", "WhatsApp में देखें")} ↗</button><button id="copy">${tr("Copy schedule", "सूची कॉपी करें")}</button></div>
+ <div class="row noprint"><button class="primary" id="whatsapp">${tr("Review in WhatsApp", "WhatsApp में देखें")}</button><button id="copy">${tr("Copy schedule", "सूची कॉपी करें")}</button></div>
  <small>${tr("Only this guard’s planned duties will be included. Choose a recipient and send in WhatsApp.", "केवल इस गार्ड की तय ड्यूटी शामिल होगी। WhatsApp में प्राप्तकर्ता चुनकर भेजें।")}</small></section>`;
       }
       function message() {
@@ -854,19 +1367,55 @@
           away = Object.entries(d.absent);
         const available = d.guards.filter((g) => !Object.hasOwn(d.absent, g));
         return `<div class="row"><select aria-label="${tr("Departing guard", "जाने वाला गार्ड")}" id="who">${guardOpts(available, available[0])}</select>
- <button id="leave" class="primary" ${selected < locked || !available.length ? "disabled" : ""}>${tr("Mark away from", "अनुपस्थित करें")} ${clock(selected)}</button>
- <button id="allow" ${selected < locked ? "disabled" : ""}>${d.rules.allow_gap ? tr("Restore optional cover", "वैकल्पिक कवरेज लौटाएँ") : tr("Allow optional gaps", "वैकल्पिक चौकी छोड़ें")}</button></div>
- <small>${away.map(([g, t]) => esc(label(g)) + " · " + clock(t)).join(", ")} ${state.active ? tr("Locked before", "इससे पहले लॉक") + " " + clock(locked) + "." : tr("Repairs freeze earlier assignments.", "बदलाव से पहले की ड्यूटी लॉक होती है।")}</small>`;
+ <label>${tr("From", "समय")} <select id="absenceTime">${times(selected)}</select></label>
+ <button id="leave" class="primary" ${selected < locked || !available.length ? "disabled" : ""}>${tr("Mark absent", "अनुपस्थित करें")}</button>
+ </div><div class="row"><button class="textbtn" id="allow" ${selected < locked ? "disabled" : ""}>${d.rules.allow_gap ? tr("Keep optional posts staffed", "वैकल्पिक कवरेज लौटाएँ") : tr("Allow optional posts to be left empty", "वैकल्पिक चौकी छोड़ें")}</button></div>
+ <small>${away.length ? tr("Away from this shift", "अनुपस्थित") + " · " : ""}${away.map(([g, t]) => esc(label(g)) + " · " + clock(t)).join(", ")} ${state.active ? tr("Duties locked before", "इससे पहले लॉक") + " " + clock(locked) + "." : tr("Earlier duties stay as scheduled.", "बदलाव से पहले की ड्यूटी लॉक होती है।")}</small>`;
       }
       function fairness() {
         const { d, out } = state,
           max = Math.max(1, ...Object.values(out.load));
-        return `<section class="stack noprint"><h2>${tr("Cold duty balance", "ठंड में ड्यूटी का संतुलन")}</h2><small>${tr("Cumulative points per half hour by exposure (1–3), doubled in cold conditions. History stays in this browser.", "हर आधे घंटे ठंड के स्तर से 1–3 अंक, ठंड की सीमा पर दोगुने। इतिहास इसी ब्राउज़र में रहता है।")}</small>
+        return `<section class="stack"><h2>${tr("Cold duty balance", "ठंड में ड्यूटी का संतुलन")}</h2><small>${tr("Cumulative points per half hour by exposure (1–3), doubled in cold conditions. History stays in this browser.", "हर आधे घंटे ठंड के स्तर से 1–3 अंक, ठंड की सीमा पर दोगुने। इतिहास इसी ब्राउज़र में रहता है।")}</small>
  <table>${d.guards.map((g) => `<tr><th>${esc(label(g))}</th><td>${out.load[g]}</td><td style="width:52%"><div class="bar"><div style="width:${(100 * out.load[g]) / max}%"></div></div></td></tr>`).join("")}</table>
- <div class="row"><button id="save" ${state.counted ? "disabled" : ""}>${state.counted ? tr("Counted", "गिना गया") : tr("Count this shift", "शिफ्ट गिनें")}</button><button id="week">${tr("Preview week", "सप्ताह देखें")}</button><button id="forget">${tr("Clear history", "इतिहास मिटाएँ")}</button></div>
+ <div class="row noprint"><button id="save" ${state.counted ? "disabled" : ""}>${state.counted ? tr("Counted", "गिना गया") : tr("Count this shift", "शिफ्ट गिनें")}</button><button id="week">${tr("Preview week", "सप्ताह देखें")}</button><button id="forget">${tr("Clear history", "इतिहास मिटाएँ")}</button></div>
  <div id="weekly" class="scroll"></div></section>`;
       }
-      let dirty = false;
+      let dirty = false,
+        balance = false,
+        expanded = false;
+      function panel(id, title, body) {
+        return `<dialog id="${id}" aria-labelledby="${id}Title"><div class="between top"><h2 id="${id}Title">${title}</h2><button data-close>${tr("Close", "बंद करें")}</button></div>${id === "setupDialog" ? '<div id="feedback" role="status"></div>' : ""}${body}</dialog>`;
+      }
+      function timeControls() {
+        const s = state.out.slots[selected];
+        return `<div class="controls"><button class="weather" id="weatherBtn"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 16a4 4 0 010-8 5.8 5.8 0 0111 1 3.6 3.6 0 010 7Z"/></svg>${s.temp}°C · ${state.d.forecast ? tr("Forecast", "पूर्वानुमान") : tr("Simulated", "उदाहरण")}</button>
+ <div class="time"><button id="back" ${!selected ? "disabled" : ""}>${tr("Earlier", "पहले")}</button>
+ <select id="when" aria-label="${tr("View time", "समय चुनें")}">${times(selected)}</select><button id="forward" ${selected === N - 1 ? "disabled" : ""}>${tr("Later", "बाद में")}</button></div></div>`;
+      }
+      function guardButton(g, avatar = true) {
+        const initials = label(g)
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((x) => (/^\d+$/.test(x) ? x : Array.from(x)[0]))
+          .join("")
+          .toUpperCase();
+        return `<button class="profile" data-guard="${state.d.guards.indexOf(g)}">${avatar ? `<span aria-hidden="true">${esc(initials)}</span>` : ""}${esc(label(g))}</button>`;
+      }
+      function compact() {
+        return `<div class="mobile-roster"><table><thead><tr><th>${tr("Guard", "गार्ड")}</th><th>${clock(selected)}</th><th>${tr("Next", "अगली")}</th></tr></thead>
+ <tbody>${state.d.guards
+   .map((g) => {
+     const parts = segments(g),
+       i = parts.findIndex((x) => x.start <= selected && x.end > selected),
+       p = parts[i].d,
+       next = parts[i + 1];
+     const cls = p === null ? "rest" : p === "absent" ? "away" : "e" + state.d.posts[p].exposure;
+     return `<tr><th>${guardButton(g, false)}</th><td><span class="${cls}">${esc(dutyName(p))}</span></td><td>${next ? esc(dutyName(next.d)) + "<br><small>" + clock(next.start) + "</small>" : tr("Shift ends", "शिफ्ट समाप्त")}</td></tr>`;
+   })
+   .join(
+     "",
+   )}</tbody></table><button class="textbtn" id="expand" aria-expanded="${expanded}">${expanded ? tr("Hide full schedule", "पूरी सूची छिपाएँ") : tr("Show full schedule", "पूरी सूची देखें")}</button></div>`;
+      }
       function discardDraft() {
         return !dirty || confirm(tr("Discard unapplied setup edits?", "सेटिंग में किए बदलाव छोड़ें?"));
       }
@@ -876,30 +1425,67 @@
         $("lang").textContent = tr("हिन्दी", "English");
         $("print").textContent = tr("Print", "प्रिंट");
         dirty = false;
-        $("app").innerHTML =
-          `${d.date !== shiftDate() ? `<p class="notice">${tr("Viewing a different shift date. Check the date before using this plan.", "शिफ्ट की तारीख अलग है। योजना इस्तेमाल करने से पहले जाँचें।")}</p>` : ""}<div class="between"><div><h1>${personal ? tr("Guard view", "गार्ड की ड्यूटी") : tr("Night shift", "रात की शिफ्ट")}</h1>
- <div class="muted">${esc(d.date)} · 20:00–06:00 IST · ${d.guards.length} ${tr("guards", "गार्ड")} · ${d.posts.length} ${tr("posts", "चौकियाँ")}</div></div>
- <div class="row"><button id="view">${personal ? tr("Team view", "टीम देखें") : tr("Guard view", "गार्ड की ड्यूटी")}</button>
- ${personal ? "" : `<button id="edit">${tr("Setup", "सेटिंग")}</button>`}</div></div>
- <div class="layout" ${personal ? 'style="grid-template-columns:minmax(0,760px);justify-content:center"' : ""}>
- <div class="stack">
- ${personal ? "" : summary()}
- <section class="stack">
- <div class="row"><label for="when"><b>${tr("View time", "समय चुनें")}</b></label>
- <select id="when">${times(selected)}</select>
- <button id="back" aria-label="${tr("Earlier", "पहले")}">←</button><button id="forward" aria-label="${tr("Later", "बाद में")}">→</button>
- </div>
- ${weatherView()}${personal ? "" : repairs()}
- </section>
- ${personal ? personalView() : handovers() + grid() + fairness()}
- </div>${personal ? "" : settings(d)}</div>`;
-        $("view").onclick = () => {
-          if (discardDraft()) {
-            personal = !personal;
-            render();
-          }
+        const day = new Date(d.date + "T12:00:00").toLocaleDateString(hi ? "hi-IN" : "en-GB", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        });
+        const tab = personal ? "view" : balance ? "balance" : "team";
+        const navigate = (id) => {
+          if (busy || !discardDraft()) return;
+          personal = id === "view";
+          balance = id === "balance";
+          render();
+          window.scrollTo?.(0, 0);
         };
+        for (const [id, title] of [
+          ["team", tr("Team schedule", "टीम सूची")],
+          ["view", tr("Guard view", "गार्ड की ड्यूटी")],
+          ["balance", tr("Duty balance", "ड्यूटी संतुलन")],
+        ]) {
+          $(id).textContent = title;
+          $(id).setAttribute("aria-pressed", id === tab);
+          $(id).onclick = () => navigate(id);
+        }
+        $("app").innerHTML = `
+ ${d.date !== shiftDate() ? `<p class="notice">${tr("Viewing a different shift date. Check the date before using this plan.", "शिफ्ट की तारीख अलग है। योजना इस्तेमाल करने से पहले जाँचें।")}</p>` : ""}
+ <div class="between title">
+ <div><h1>${personal ? tr("Individual schedule", "व्यक्तिगत ड्यूटी") : balance ? tr("Duty balance", "ड्यूटी संतुलन") : tr("Night shift", "रात की शिफ्ट")}</h1>
+ <div class="muted"><span>${esc(day)} · 20:00–06:00 IST</span><span>${d.guards.length} ${tr("guards", "गार्ड")} · ${d.posts.length} ${tr("posts", "चौकियाँ")}</span></div></div>
+ ${personal ? timeControls() : balance ? "" : `<div class="row noprint"><button id="edit">${tr("Shift setup", "शिफ्ट सेटिंग")}</button><button id="report" class="primary">${tr("Report absence", "अनुपस्थिति दर्ज करें")}</button></div>`}
+ </div>
+ ${
+   personal
+     ? `<div class="single">${personalView()}</div>`
+     : `
+ <div ${balance ? "hidden" : ""}>${summary()}
+ <div class="stack">${grid()}
+ <div class="lower">${handovers()}
+ <section class="stack" id="staff"><h2>${tr("Staffing changes", "ड्यूटी में बदलाव")}</h2>
+ ${repairs()}</section></div></div></div>
+ <div ${balance ? "" : "hidden"}>${fairness()}</div>
+ ${panel("setupDialog", tr("Shift setup", "शिफ्ट सेटिंग"), settings(d))}`
+ }
+ ${panel("forecastDialog", tr("Weather and break limits", "मौसम और विश्राम सीमा"), "<aside>" + weatherView() + "</aside>")}`;
+        const openDialog = (id) => $(id).showModal();
+        $("weatherBtn").onclick = () => openDialog("forecastDialog");
+        document.querySelectorAll("dialog").forEach((dialog) => {
+          dialog.querySelector("[data-close]").onclick = () => {
+            if (busy || !discardDraft()) return;
+            dialog.close();
+            if (dirty) {
+              status();
+              render();
+            }
+          };
+          dialog.oncancel = (e) => {
+            e.preventDefault();
+            dialog.querySelector("[data-close]").click();
+          };
+        });
         const changeTime = (i) => {
+          const x = document.querySelector(".wide")?.scrollLeft ?? 0;
           if (!discardDraft()) {
             $("when").value = selected;
             return;
@@ -907,6 +1493,7 @@
           selected = Math.max(0, Math.min(N - 1, i));
           persist();
           render();
+          if (!personal) document.querySelector(".wide").scrollLeft = x;
         };
         $("when").onchange = (e) => changeTime(+e.target.value);
         $("back").onclick = () => changeTime(selected - 1);
@@ -933,7 +1520,39 @@
           };
           return;
         }
-        $("edit").onclick = () => $("settings").scrollIntoView({ behavior: "smooth" });
+        if (!balance) {
+          $("edit").onclick = () => openDialog("setupDialog");
+          $("report").onclick = () => {
+            $("staff").scrollIntoView({ block: "center" });
+            $("who").focus({ preventScroll: true });
+          };
+        }
+        $("expand").onclick = () => {
+          expanded = !expanded;
+          render();
+        };
+        document.querySelectorAll("[data-guard]").forEach(
+          (b) =>
+            (b.onclick = () => {
+              guard = d.guards[+b.dataset.guard];
+              persist();
+              navigate("view");
+            }),
+        );
+        document.querySelectorAll("[data-slot]").forEach(
+          (b) =>
+            (b.onclick = (e) => {
+              const rect = b.getBoundingClientRect();
+              const duration = b.closest("td").colSpan;
+              const offset = e.detail
+                ? Math.min(
+                    duration - 1,
+                    Math.max(0, Math.floor(((e.clientX - rect.left) * duration) / rect.width)),
+                  )
+                : 0;
+              changeTime(+b.dataset.slot + offset);
+            }),
+        );
         document
           .querySelectorAll("[data-time]")
           .forEach((b) => (b.onclick = () => changeTime(+b.dataset.time)));
@@ -1005,6 +1624,12 @@
             await update(next);
           });
         };
+        $("absenceTime").onchange = (e) => {
+          const name = $("who").value;
+          changeTime(+e.target.value);
+          $("who").value = name;
+          $("absenceTime").focus({ preventScroll: true });
+        };
         $("leave").onclick = () => {
           const g = $("who").value;
           if (
@@ -1051,7 +1676,10 @@
             return;
           const next = { ...d, absent: {}, start_load: get("warmshift", {}), date: shiftDate() };
           simulate(next);
-          task(() => update(next));
+          task(async () => {
+            await update(next);
+            openDialog("setupDialog");
+          });
         };
         $("save").onclick = () => {
           if (
