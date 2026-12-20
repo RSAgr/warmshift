@@ -11,15 +11,23 @@ Python 3.10 or newer is enough. Run these commands from the project folder.
 
 Open http://127.0.0.1:8765 in a browser. An optional port works too, for example `python local.py 8766`. The application needs its Python handler. Opening the HTML file alone will not work.
 
+## Planning and live operation
+
+**Planning mode** is the default for new schedules and older saved plans. Browse any time without handover alerts or arrival buttons. Coverage gaps and planned break violations remain visible so you can fix them.
+
+**Live shift** follows the device clock for the selected shift date from 20:00 IST until 06:00 IST the next day. You can switch it on before the shift. Select any column to preview a different time, then use **Return to current time** to resume following the clock. Previewing a time never makes a relief overdue.
+
+During the current half-hour, an outgoing guard sees an overdue confirmation only after their replacement was due and until arrival is recorded. The app cannot detect physical arrival. Earlier unresolved changes remain available for supervisor review. Initial check-ins, optional vacancies and absences are separate from overdue relief. The mode and confirmations stay in the same browser after reload. Use one supervisor tab with an accurate device clock.
+
 ## Try a shift
 
 1. Start with the simulated night, six guards and five posts. Switch to हिन्दी in the header at any time after applying edits.
-2. Select **Setup**, remove the sixth guard and apply. Each guard now visits all five posts over the night at the default two-hour interval. Everyone is still on duty. The break warning stays visible. Only plan simultaneous swaps if the site can arrange a covering handover.
+2. Select **Shift setup**, remove the sixth guard and save. Each guard now visits all five posts over the night at the default two-hour interval. Everyone is still on duty. The break warning stays visible. Only plan simultaneous swaps if the site can arrange a covering handover.
 3. Mark any critical post **Required**. The planner fills these first in list order. With fewer guards than required posts it flags the uncovered posts for escalation. Move a post up to raise its priority within its group.
-4. Restore a sixth guard. Select midnight, choose a departing guard and mark them away. Compare the coverage and break alerts. Choose **Allow optional gaps** only if the site permits temporary closure. Review individual half-hours in the issues list.
-5. At a handover, confirm only after the incoming person physically arrives. A confirmation locks the schedule through that half-hour. A departure locks earlier times. A second repair starts from the last accepted plan. Moving the time selector alone is a preview.
+4. Restore a sixth guard. Select **Report absence**, choose the departing guard and time, then mark them absent. Allow optional posts to be left empty only if the site permits temporary closure. Review individual half-hours in the issues list.
+5. Select **Live shift** for an actual shift. Confirm only after the incoming person physically arrives. A confirmation locks the schedule through that half-hour. A departure locks earlier times. A second repair starts from the last accepted plan.
 6. Open **Guard view**, select a name and check the current selection and next duty. **Review in WhatsApp** opens a draft for the selected guard through wa.me. Choose the recipient and review before sending. Copy and print are alternatives. Resend updates manually.
-7. Count the completed shift once for fairness. **Start a new plan** discards this schedule and handover log, retains roster and policies, and returns to simulation. Use separate demo names on a shared computer.
+7. Under **Duty balance**, count the completed shift once for fairness. **Start a new plan** discards this schedule and handover log, retains roster and policies, and returns to Planning mode with simulated weather. Use separate demo names on a shared computer.
 
 ## Weather and site policy
 
@@ -41,3 +49,5 @@ Each assigned half-hour counts 1–3 exposure points, doubled under cold rules. 
 Run `python build.py`. Upload the resulting ignored `warmshift.zip` to a Python Lambda using `lambda_function.handler` and a Function URL compatible with HTTP API v2 events. GET serves the interface and POST plans a shift. Use sample names for an unauthenticated demo. Protect access and set invocation limits before using real data. Deployment is separate from building the package.
 
 `test_solver.py` covers baseline scheduling and fairness. `test_operations.py` exercises the Lambda handler, including two departures, late-shift optional coverage, rain, wind-adjusted conditions, and insufficient staffing.
+
+The optional browser simulation in `test_modes.cjs` uses Node.js and jsdom with a controlled clock and the actual Python handler. Run `npm install --no-save --package-lock=false jsdom@26` in a development copy, then `node test_modes.cjs`. No JavaScript packages are required for deployment.

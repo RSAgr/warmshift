@@ -132,6 +132,43 @@
         font-size: 13.5px;
         color: var(--muted);
       }
+      .modebar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        margin-bottom: 18px;
+      }
+      .modes {
+        display: inline-flex;
+        border: 1px solid #c7d1da;
+        border-radius: 9px;
+        padding: 3px;
+        background: white;
+      }
+      .modes button {
+        border: 0;
+        color: var(--muted);
+        padding: 6px 12px;
+      }
+      .modes button[aria-pressed="true"] {
+        background: #e4edf5;
+        color: var(--ink);
+      }
+      #live[aria-pressed="true"] {
+        background: var(--green);
+        color: white;
+      }
+      .modebar small {
+        flex: 1 1 210px;
+      }
+      #reliefStatus:empty {
+        display: none;
+      }
+      #reliefStatus .good {
+        color: var(--green);
+        font-weight: 600;
+      }
       .title {
         margin-bottom: 20px;
         gap: 15px;
@@ -1089,9 +1126,20 @@
         throw Object.assign(Error(), { userMessage: message });
       }
       async function update(d, repair = false) {
+        if (repair && selected < minimumSlot())
+          fail(tr("This time has already passed. Choose a later slot.", "यह समय बीत गया है। आगे का समय चुनें।"));
         const locked = repair ? selected : 0;
         const out = await solve(d, repair ? state.out.slots : null, locked);
-        state = { d, out, locked, active: repair, confirmed: repair ? state.confirmed : {}, counted: false };
+        state = {
+          d,
+          out,
+          locked,
+          active: repair,
+          live: repair && !!state.live,
+          confirmed: repair ? state.confirmed : {},
+          counted: false,
+        };
+        if (!repair) following = false;
         if (!d.guards.includes(guard)) guard = d.guards[0];
         if ($("setupDialog")?.open) $("setupDialog").close();
         status();
@@ -1115,15 +1163,16 @@
       }
       function settings(d) {
         const r = d.rules;
+        const readOnly = state.active || state.live;
         return `<aside id="settings" class="stack">
 
  ${
-   state.active
-     ? `<p class="muted">${tr("This shift has recorded changes. Start a new plan to edit the team or rules.", "शिफ्ट के दौरान सेटिंग लॉक हैं। बदलाव के लिए नई योजना बनाएँ।")}</p>
+   readOnly
+     ? `<p class="muted">${tr("This schedule is locked. Start a new plan to change the team or rules.", "शिफ्ट के दौरान सेटिंग लॉक हैं। बदलाव के लिए नई योजना बनाएँ।")}</p>
  <button id="new">${tr("Start a new plan", "नई योजना शुरू करें")}</button>`
      : ""
  }
- <form id="setup"><fieldset ${state.active ? "disabled" : ""}>
+ <form id="setup"><fieldset ${readOnly ? "disabled" : ""}>
  <label>${tr("Shift starts at 20:00 IST", "शिफ्ट रात 8 बजे से")}<input id="date" type="date" required value="${esc(d.date)}"></label>
  <h3>${tr("Weather", "मौसम")}</h3>
  <div class="row"><select aria-label="${tr("City", "शहर")}" id="city">${cities.map((c, i) => opt(i, c[+hi], d.city)).join("")}</select>
@@ -1147,8 +1196,8 @@
  <label>${tr("Swap when no relief is available", "अतिरिक्त गार्ड न होने पर अदला-बदली")}<select id="rotation">${[0, 1, 2, 3, 4, 6, 8].map((v) => opt(v, v ? duration(v) : tr("Off", "बंद"), r.rotation)).join("")}</select></label>
  <label><input id="gap" type="checkbox" ${check(r.allow_gap)}> ${tr("Allow optional vacancies for breaks", "विश्राम के लिए वैकल्पिक चौकी खाली छोड़ सकते हैं")}</label>
  <small>${tr("Use approved limits. Sheltered duty still counts as work. These are planning settings, not medical guidance.", "स्वीकृत सीमाएँ लगाएँ। आड़ में ड्यूटी भी काम है। ये योजना के नियम हैं, चिकित्सा सलाह नहीं।")}</small>
- <div id="applybar" ${state.active ? "hidden" : ""}><button class="primary" name="mode" value="apply">${tr("Save changes", "सेटिंग लागू करें")}</button></div></fieldset></form>
- ${state.active ? "" : `<button id="new">${tr("Start a new plan", "नई योजना शुरू करें")}</button>`}
+ <div id="applybar" ${readOnly ? "hidden" : ""}><button class="primary" name="mode" value="apply">${tr("Save changes", "सेटिंग लागू करें")}</button></div></fieldset></form>
+ ${readOnly ? "" : `<button id="new">${tr("Start a new plan", "नई योजना शुरू करें")}</button>`}
  </aside>`;
       }
       function readSetup() {
@@ -1306,46 +1355,166 @@
           })
           .filter((x) => x.from !== x.to && (x.from || x.to));
       }
+      // Every shift is dated by its first evening in India, even after midnight.
+      // The selected column is a preview and must never drive live alerts.
+      const halfHour = 30 * 60000;
+      let following = !!state?.live,
+        lastPhase = "";
+      function shiftClock(now = Date.now()) {
+        const start = Date.parse(state.d.date + "T20:00:00+05:30");
+        const elapsed = now - start;
+        const slot = Math.max(-1, Math.min(N, Math.floor(elapsed / halfHour)));
+        const running = !!state.live && slot >= 0 && slot < N;
+        return {
+          slot,
+          running,
+          pastDue: running && elapsed > slot * halfHour,
+          preview: Math.max(0, Math.min(N - 1, slot)),
+        };
+      }
+      function minimumSlot() {
+        return Math.max(state.locked, state.live ? shiftClock().slot : 0);
+      }
+      function canConfirm(t, time = shiftClock()) {
+        return time.running && t <= time.slot;
+      }
+      function overdue(x, t, time) {
+        return (
+          time.pastDue &&
+          time.slot === t &&
+          x.from &&
+          x.to &&
+          state.out.slots[t].duty[x.from] !== "absent" &&
+          !state.confirmed[x.key]
+        );
+      }
+      function modeBar(time) {
+        const text = !state.live
+          ? tr("Preview the schedule without handover alerts.", "बिना हस्तांतरण अलर्ट के ड्यूटी सूची देखें।")
+          : time.slot < 0
+            ? tr("Waiting for the shift to start at 20:00 IST.", "शिफ्ट रात 8 बजे शुरू होगी।")
+            : time.slot >= N
+              ? tr("This shift ended at 06:00 IST.", "शिफ्ट सुबह 6 बजे समाप्त हुई।")
+              : tr("Current slot", "वर्तमान समय") +
+                " " +
+                clock(time.slot) +
+                "–" +
+                clock(time.slot + 1) +
+                " IST";
+        return `<div class="modebar">
+          <div class="modes" role="group" aria-label="${tr("Shift mode", "शिफ्ट मोड")}">
+            <button id="plan" aria-pressed="${!state.live}">${tr("Planning mode", "योजना मोड")}</button>
+            <button id="live" aria-pressed="${!!state.live}">${tr("Live shift", "लाइव शिफ्ट")}</button>
+          </div>
+          <small>${text}</small>
+          ${time.running && !following ? `<button id="now">${tr("Return to current time", "वर्तमान समय पर जाएँ")}</button>` : ""}
+        </div>`;
+      }
+      function setMode(live) {
+        if (busy || !discardDraft()) return;
+        if (!live && !state.live) return;
+        const time = shiftClock();
+        if (
+          !live &&
+          state.live &&
+          time.running &&
+          !confirm(
+            tr(
+              "Switch to planning and pause live handover alerts? Recorded arrivals will be kept.",
+              "योजना मोड में जाकर लाइव अलर्ट रोकें? दर्ज आगमन सुरक्षित रहेंगे।",
+            ),
+          )
+        )
+          return;
+        if (!live && state.live && time.slot > 0) {
+          state.locked = Math.max(state.locked, time.slot);
+          state.active = true;
+        }
+        state.live = live;
+        following = live;
+        if (live) selected = time.preview;
+        persist();
+        render();
+      }
+      function phase(time) {
+        return time.slot + "/" + time.pastDue;
+      }
+      function refreshClock() {
+        if (!state?.live || busy || dirty || document.querySelector("dialog[open]")) return;
+        const time = shiftClock();
+        if (phase(time) === lastPhase) return;
+        const who = $("who")?.value;
+        const focus = document.activeElement?.id;
+        render();
+        if (who && $("who")) $("who").value = who;
+        if (focus) $(focus)?.focus({ preventScroll: true });
+      }
       const hold = () =>
         tr(
           "Stay at your post until your replacement arrives or a supervisor takes over. Coordinate swaps with the supervisor.",
           "अगला गार्ड या सुपरवाइज़र आने तक चौकी पर रहें। अदला-बदली सुपरवाइज़र से तय करें।",
         );
-      function handovers() {
+      function handovers(time) {
         const list = exchanges(selected);
-        const n = list.filter((x) => !state.confirmed[x.key]).length;
-        const earlier = Array.from({ length: selected }, (_, i) => i).filter((i) =>
-          exchanges(i).some((x) => x.to && !state.confirmed[x.key]),
-        );
-        return `<section class="stack"><div class="between"><h2>${tr("Handovers", "कार्यभार हस्तांतरण")} · ${clock(selected)}</h2><b>${n} ${tr("pending", "बाकी")}</b></div>
- <small>${tr("Confirm only when the next guard is at the post. Records stay on this device.", "अगला गार्ड चौकी पर पहुँचने पर ही पुष्टि करें। रिकॉर्ड इसी डिवाइस पर रहता है।")}</small>
+        const n = list.filter((x) => overdue(x, selected, time)).length;
+        const earlier = state.live
+          ? Array.from({ length: Math.max(0, time.slot) }, (_, i) => i).filter(
+              (i) => i !== selected && exchanges(i).some((x) => x.to && x.from && !state.confirmed[x.key]),
+            )
+          : [];
+        const hint = canConfirm(selected, time)
+          ? tr(
+              "Confirm only when the next guard is at the post. Records stay on this device.",
+              "अगला गार्ड चौकी पर पहुँचने पर ही पुष्टि करें। रिकॉर्ड इसी डिवाइस पर रहता है।",
+            )
+          : !state.live
+            ? tr(
+                "Planned changes only. Switch to Live shift to record arrivals.",
+                "यह योजना है। आगमन दर्ज करने के लिए लाइव शिफ्ट चुनें।",
+              )
+            : time.slot === N
+              ? tr("Shift complete. Showing the handover record.", "शिफ्ट पूरी हुई। हस्तांतरण रिकॉर्ड देखें।")
+              : tr("You can confirm arrivals from the scheduled time.", "तय समय से आगमन की पुष्टि कर सकते हैं।");
+        return `<section class="stack"><div class="between"><h2>${tr("Handovers", "कार्यभार हस्तांतरण")} · ${clock(selected)}</h2>${n ? `<b class="notice">${n} ${tr("overdue", "देर से")}</b>` : ""}</div>
+ <small>${hint}</small>
   <div>${
     list
       .map((x) => {
         const confirmed = state.confirmed[x.key];
         return `<div class="between handover break"><div><b>${esc(label(x.post.name))}</b><br>${x.from ? esc(label(x.from)) : "—"} ${tr("to", "से")} ${x.to ? esc(label(x.to)) : tr("Unstaffed", "खाली")}</div>
- ${!x.to ? `<span class="notice">${tr("Escalate to supervisor", "सुपरवाइज़र को बताएँ")}</span>` : confirmed ? `<small>${tr("Arrival recorded", "आगमन दर्ज")} ${new Date(confirmed).toLocaleTimeString(hi ? "hi-IN" : "en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} IST</small>` : `<button class="primary" data-confirm="${x.p}">${tr("Confirm arrival", "आगमन की पुष्टि")}</button>`}</div>`;
+ ${!x.to ? `<span class="muted">${tr("No replacement scheduled", "बदली तय नहीं है")}</span>` : confirmed ? `<small>${tr("Arrival recorded", "आगमन दर्ज")} ${new Date(confirmed).toLocaleTimeString(hi ? "hi-IN" : "en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} IST</small>` : canConfirm(selected, time) ? `<button class="primary" data-confirm="${x.p}">${tr("Confirm arrival", "आगमन की पुष्टि")}</button>` : ""}</div>`;
       })
       .join("") || tr("No scheduled changes.", "कोई बदलाव नहीं।")
   }</div>
  ${earlier.length ? `<details><summary>${tr("Earlier handovers to review", "पहले के समय जिनमें आगमन दर्ज नहीं है")} · ${earlier.length}</summary><div class="row">${earlier.map((i) => `<button data-time="${i}">${clock(i)}</button>`).join("")}</div></details>` : ""}
 </section>`;
       }
-      function personalView() {
+      function personalView(time) {
         const parts = segments(guard),
           idx = parts.findIndex((p) => p.start <= selected && p.end > selected);
-        const pending = Array.from({ length: selected + 1 }, (_, i) => selected - i)
-          .flatMap((i) => exchanges(i).map((x) => ({ ...x, time: clock(i) })))
-          .find((x) => x.from === guard && !state.confirmed[x.key]);
+        const relief = time.running ? exchanges(time.slot).find((x) => x.from === guard && x.to) : null;
+        const pending = relief && overdue(relief, time.slot, time);
+        const next =
+          time.running && time.slot + 1 < N
+            ? exchanges(time.slot + 1).find((x) => x.from === guard && x.to)
+            : null;
         const card = (title, p) =>
           `<div class="tile"><small>${title}</small><b>${p ? esc(dutyName(p.d)) : "—"}</b>${p ? range(p) : tr("Shift ends", "शिफ्ट समाप्त")}</div>`;
         return `<section class="stack"><div class="between"><h2>${tr("My assignments", "मेरी ड्यूटी")}</h2>
  <select id="guard" aria-label="${tr("Guard", "गार्ड")}">${guardOpts(state.d.guards, guard)}</select></div>
- ${pending ? `<p class="notice">${tr("Relief unconfirmed at", "बदली की पुष्टि बाकी है")} ${esc(label(pending.post.name))} · ${pending.time}. ${hold()}</p>` : ""}
+ <div aria-live="polite" id="reliefStatus">${
+   pending
+     ? `<p class="notice">${tr("Overdue confirmation", "पुष्टि में देरी")} · ${esc(label(relief.post.name))} · ${clock(time.slot)} IST. ${tr("Waiting for arrival confirmation for", "आगमन की पुष्टि बाकी है")} ${esc(label(relief.to))}. ${hold()}</p>`
+     : relief && state.confirmed[relief.key]
+       ? `<p class="good">${tr("Handover confirmed", "हस्तांतरण की पुष्टि हुई")} · ${esc(label(relief.post.name))} · ${clock(time.slot)} IST</p>`
+       : next
+         ? `<small>${tr("Relief expected", "अगली बदली")} · ${esc(label(next.to))} · ${clock(time.slot + 1)} IST</small>`
+         : ""
+ }</div>
  ${state.out.slots.some((s) => s.over.includes(guard)) ? `<p class="notice">${tr("Break limit exceeded. Contact supervisor.", "विश्राम सीमा पार हुई। सुपरवाइज़र से संपर्क करें।")} ${state.out.slots.flatMap((s, i) => (s.over.includes(guard) ? [clock(i)] : [])).join(", ")}</p>` : ""}
  <div class="split">${card(tr("Planned at", "तय समय") + " " + clock(selected), parts[idx])}${card(tr("Next", "अगली"), parts[idx + 1])}</div>
  <table class="timeline">${parts.map((p, i) => `<tr class="${idx === i ? "active" : ""}"><th>${range(p)}</th><td>${esc(dutyName(p.d))}</td></tr>`).join("")}</table>
- <small>${hold()}</small>
+ ${state.live && time.running && !pending ? `<small>${hold()}</small>` : ""}
  <div class="row noprint"><button class="primary" id="whatsapp">${tr("Review in WhatsApp", "WhatsApp में देखें")}</button><button id="copy">${tr("Copy schedule", "सूची कॉपी करें")}</button></div>
  <small>${tr("Only this guard’s planned duties will be included. Choose a recipient and send in WhatsApp.", "केवल इस गार्ड की तय ड्यूटी शामिल होगी। WhatsApp में प्राप्तकर्ता चुनकर भेजें।")}</small></section>`;
       }
@@ -1363,7 +1532,8 @@
         return [...lines, hold()].join("\n");
       }
       function repairs() {
-        const { d, locked } = state,
+        const { d } = state,
+          locked = minimumSlot(),
           away = Object.entries(d.absent);
         const available = d.guards.filter((g) => !Object.hasOwn(d.absent, g));
         return `<div class="row"><select aria-label="${tr("Departing guard", "जाने वाला गार्ड")}" id="who">${guardOpts(available, available[0])}</select>
@@ -1421,6 +1591,9 @@
       }
       function render() {
         const { d } = state;
+        const time = shiftClock();
+        lastPhase = phase(time);
+        if (following && state.live) selected = time.preview;
         document.documentElement.lang = hi ? "hi" : "en";
         $("lang").textContent = tr("हिन्दी", "English");
         $("print").textContent = tr("Print", "प्रिंट");
@@ -1455,19 +1628,23 @@
  <div class="muted"><span>${esc(day)} · 20:00–06:00 IST</span><span>${d.guards.length} ${tr("guards", "गार्ड")} · ${d.posts.length} ${tr("posts", "चौकियाँ")}</span></div></div>
  ${personal ? timeControls() : balance ? "" : `<div class="row noprint"><button id="edit">${tr("Shift setup", "शिफ्ट सेटिंग")}</button><button id="report" class="primary">${tr("Report absence", "अनुपस्थिति दर्ज करें")}</button></div>`}
  </div>
+ ${modeBar(time)}
  ${
    personal
-     ? `<div class="single">${personalView()}</div>`
+     ? `<div class="single">${personalView(time)}</div>`
      : `
  <div ${balance ? "hidden" : ""}>${summary()}
  <div class="stack">${grid()}
- <div class="lower">${handovers()}
+ <div class="lower">${handovers(time)}
  <section class="stack" id="staff"><h2>${tr("Staffing changes", "ड्यूटी में बदलाव")}</h2>
  ${repairs()}</section></div></div></div>
  <div ${balance ? "" : "hidden"}>${fairness()}</div>
  ${panel("setupDialog", tr("Shift setup", "शिफ्ट सेटिंग"), settings(d))}`
  }
  ${panel("forecastDialog", tr("Weather and break limits", "मौसम और विश्राम सीमा"), "<aside>" + weatherView() + "</aside>")}`;
+        $("plan").onclick = () => setMode(false);
+        $("live").onclick = () => setMode(true);
+        if ($("now")) $("now").onclick = () => setMode(true);
         const openDialog = (id) => $(id).showModal();
         $("weatherBtn").onclick = () => openDialog("forecastDialog");
         document.querySelectorAll("dialog").forEach((dialog) => {
@@ -1491,6 +1668,7 @@
             return;
           }
           selected = Math.max(0, Math.min(N - 1, i));
+          following = state.live && selected === shiftClock().slot;
           persist();
           render();
           if (!personal) document.querySelector(".wide").scrollLeft = x;
@@ -1562,6 +1740,7 @@
               const x = exchanges(selected).find((item) => item.p === +b.dataset.confirm);
               if (
                 !x?.to ||
+                !canConfirm(selected) ||
                 !discardDraft() ||
                 !confirm(
                   tr(
@@ -1577,6 +1756,10 @@
                 )
               )
                 return;
+              if (!canConfirm(selected)) {
+                refreshClock();
+                return;
+              }
               state.confirmed[x.key] = Date.now();
               state.active = true;
               state.locked = Math.max(state.locked, selected + 1);
@@ -1605,7 +1788,7 @@
         };
         $("setup").onsubmit = (e) => {
           e.preventDefault();
-          if (state.active) return;
+          if (state.active || state.live) return;
           task(async () => {
             const next = readSetup(),
               mode = e.submitter?.value;
@@ -1634,7 +1817,7 @@
           const g = $("who").value;
           if (
             !g ||
-            selected < state.locked ||
+            selected < minimumSlot() ||
             !discardDraft() ||
             !confirm(
               label(g) +
@@ -1652,7 +1835,7 @@
         };
         $("allow").onclick = () => {
           if (
-            selected < state.locked ||
+            selected < minimumSlot() ||
             !discardDraft() ||
             !confirm(
               tr(
@@ -1737,6 +1920,9 @@
         if (state) render();
       };
       $("print").onclick = () => print();
+      setInterval(refreshClock, 1000);
+      document.addEventListener("visibilitychange", refreshClock);
+      window.addEventListener("focus", refreshClock);
       if (state) render();
       else {
         const d = defaults();
