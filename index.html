@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <!-- Planner endpoint. Empty means the page's own origin (local.py or the Lambda GET page). deploy.sh fills in the Lambda function URL for the S3 copy. -->
+    <meta name="warmshift-api" content="" />
     <title>WarmShift · Night desk</title>
     <link rel="icon" href="data:," />
     <style>
@@ -1084,7 +1086,8 @@
         const start_load = Object.fromEntries(
           Object.entries(d.start_load).filter(([g]) => d.guards.includes(g)),
         );
-        const res = await fetch(location.pathname, {
+        const api = document.querySelector('meta[name="warmshift-api"]')?.content || location.pathname;
+        const res = await fetch(api, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

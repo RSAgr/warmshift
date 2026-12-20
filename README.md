@@ -46,7 +46,11 @@ Each assigned half-hour counts 1–3 exposure points, doubled under cold rules. 
 
 ## Package for Lambda
 
-Run `python build.py`. Upload the resulting ignored `warmshift.zip` to a Python Lambda using `lambda_function.handler` and a Function URL compatible with HTTP API v2 events. GET serves the interface and POST plans a shift. Use sample names for an unauthenticated demo. Protect access and set invocation limits before using real data. Deployment is separate from building the package.
+Run `python build.py`. Upload the resulting ignored `warmshift.zip` to a Python Lambda using `lambda_function.handler` and a Function URL compatible with HTTP API v2 events. GET serves the interface and POST plans a shift. Use sample names for an unauthenticated demo. Protect access and set invocation limits before using real data.
+
+## Deploy to AWS
+
+Run `./deploy.sh` with AWS CLI credentials (`aws login`). It packages the handler, then creates or updates the `warmshift` Lambda with a public function URL and 10 reserved concurrency. It also creates the public `warmshift` S3 static website bucket and a CloudFront distribution that serves it over HTTPS through Origin Access Control. The page uploaded to S3 has the function URL in its `warmshift-api` meta tag. The function URL accepts cross-origin requests only from the CloudFront and S3 sites. Each run invalidates the CloudFront copy of the page. Override `REGION`, `BUCKET` or `FUNCTION` with environment variables. Re-run the script to publish changes.
 
 `test_solver.py` covers baseline scheduling and fairness. `test_operations.py` exercises the Lambda handler, including two departures, late-shift optional coverage, rain, wind-adjusted conditions, and insufficient staffing.
 
